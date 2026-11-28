@@ -9,25 +9,27 @@ const H = 540;
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 
 // Balance knobs, per second unless noted. Exposed on window.__simmer for QA.
-// M2 eased these a lot after QA: it's a cozy game, so a careful player should rarely blow up.
+// M2.1 cozy pacing: a careful player at human speed gets Thistle to sleep in about 2-4 minutes,
+// and the meter only boils over when things are left alone for a long while.
 export const TUNE = {
   startBase: 45, startPerDay: 2, startMax: 52,
-  irritantRate: 1.0,   // each running irritant
-  wishRate: 0.4,       // while Thistle wants something
-  calmRate: 1.0,       // drop when nothing is bothering Thistle
-  rightItem: -18, wrongItem: 10, notNow: 6, fix: -4,
+  irritantRate: 0.22,  // each running irritant, per second
+  wishRate: 0.1,       // while Thistle wants something
+  calmRate: 0.05,      // drop when nothing is bothering Thistle
+  rightItem: -5, wrongItem: 5, notNow: 4, fix: -2,
   sleepAt: 15, sleepHold: 3, drowsyAt: 25,
-  spawnMin: 12, spawnMax: 18, spawnPerDay: 0.4, spawnFloor: 9,
+  spawnMin: 22, spawnMax: 32, spawnPerDay: 1, spawnFloor: 16,
   maxIrritantsEarly: 2, earlyDays: 4, // at most this many running at once before day earlyDays
   actionQuiet: 3,      // no new irritant within this many seconds of a player action
-  wishMin: 5, wishMax: 10,
+  wishMin: 12, wishMax: 20, wishFirstMin: 4, wishFirstMax: 8,
   hintAfter: 6,        // seconds before the art's thought bubble spells out the want
   // Breathing: hold while the ring grows, let go while it shrinks.
   breathReady: 1.6, breathIn: 2.4, breathOut: 2.4, breathCycles: 3, breathGrace: 0.45,
-  breathPass: 0.65, breathGood: -7, breathMiss: 4, breathMash: 4, mashPresses: 2,
+  breathPass: 0.65, breathGood: -2, breathMiss: 2, breathMash: 3, mashPresses: 2,
   // Give it space: Thistle turns away; waiting it out calms, acting is impatience.
   spaceFirst: 20, spaceMin: 28, spaceMax: 42, spaceDur: 6, spaceAt: 25,
-  spaceReward: -8, impatience: 8,
+  spaceReward: -4, impatience: 5,
+  spaceGrace: 0.4,     // seconds after the tell appears before acting counts as impatience
 };
 
 const ITEMS = ['snack', 'blanket', 'toy'];
@@ -248,7 +250,7 @@ export class Room extends Phaser.Scene {
     Phaser.Utils.Array.Shuffle(IRRITANTS.slice()).slice(0, startCount).forEach((k) => { this.irritants[k] = true; });
     this.wish = null;
     this.lastWish = null;
-    this.wishTimer = rand(3, 6);
+    this.wishTimer = rand(TUNE.wishFirstMin, TUNE.wishFirstMax);
     this.spawnTimer = this.spawnGap();
     this.calmHold = 0;
     this.breath = null;
@@ -318,6 +320,9 @@ export class Room extends Phaser.Scene {
   // During a "needs space" moment, doing anything to Thistle's room counts as impatience.
   impatient() {
     if (!this.space) return false;
+    // A press already on its way when Thistle turns isn't impatience: it's quietly dropped,
+    // with no penalty, so nothing can start (or clobber the tell) while Thistle has its space.
+    if (this.space.dur - this.space.left < TUNE.spaceGrace) return true;
     this.space.impatient = true;
     this.lastActionT = this.t;
     this.bump(TUNE.impatience);
@@ -594,8 +599,8 @@ export class Room extends Phaser.Scene {
     if (this.meter >= 100) { this.blowUp(); return; }
     const running = IRRITANTS.filter((k) => this.irritants[k]).length;
     let rate = running * TUNE.irritantRate + (this.wish ? TUNE.wishRate : 0);
-    // While Thistle has turned away it tunes the room out and settles on its own.
-    if (rate === 0 || this.space) rate = -TUNE.calmRate;
+    // While Thistle has turned away, or is breathing with you, it tunes the room out and settles on its own.
+    if (rate === 0 || this.space || this.breath) rate = -TUNE.calmRate;
     this.bump(rate * dt);
     if (this.meter >= 100) { this.blowUp(); return; }
 
