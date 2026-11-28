@@ -78,7 +78,9 @@ export function drawRoomArt(scene, live) {
   // Wall tint: the flattened BG multiplies toward a warm red as the meter rises.
   const C = Phaser.Display.Color;
   const tint = C.Interpolate.ColorWithColor(C.ValueToColor(0xffffff), C.ValueToColor(0xff8a7a), 1000, Math.round(Math.min(1, m * 0.9) * 1000));
-  a.bg.setTint(C.GetColor(tint.r, tint.g, tint.b));
+  const tc = C.GetColor(tint.r, tint.g, tint.b);
+  // Same room-mood tint on the background and the overlays sitting on it.
+  for (const o of [a.bg, a.window, a.lamp, a.faucet]) o.setTint(tc);
   look(a.window, ir.window ? 'windowBright' : 'windowDrawn', false);
   // The lamp flicker is a flash, so reduced mode holds the dim frame instead.
   if (ir.lamp) look(a.lamp, 'lampBuzz', live && !reduced, 1);
