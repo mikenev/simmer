@@ -19,8 +19,8 @@ Thistle's anger meter sits at the top (Calm, Grumpy from 30, Bristling from 60, 
 
 - **Irritants:** a dripping faucet, a buzzing lamp, and a bright window. Each one running slowly raises the meter until you fix it (tighten the tap, fix the lamp, draw the curtain). New ones crop up during the day.
 - **Items:** a snack, a blanket, and a toy. Thistle shows what it wants with its posture and a small cue (a rumbling tummy, shivering, or bouncing with a sparkle), with a caption for the tell. The right item calms it a lot; the wrong one, or an item it didn't ask for, makes it grumpier.
-- **Breathe with Thistle:** press Breathe (or Z) for three slow breaths. A ring on Thistle's chest grows and shrinks; hold while it grows and let go while it shrinks. Each breath in step calms Thistle. Mashing the button or fighting the rhythm makes it grumpier. New irritants and wants wait while you breathe, and Back stops the exercise.
-- **Give it space:** now and then a grumpy Thistle turns its back, with a small "..." tell and a countdown ring above it. Leave it be until it turns around and it comes back calmer. Fixing, offering, or breathing during that moment is impatience and raises the meter. The meter only falls while Thistle has its space, nothing new starts, and the Wait button is always safe to press.
+- **Breathe with Thistle:** press Breathe (or Z) for three slow breaths. A ring on Thistle's chest grows and shrinks; hold while it grows and let go while it shrinks. Each breath in step calms Thistle. Mashing the button or fighting the rhythm makes it grumpier. While you breathe, Thistle tunes the room out: running irritants and wants don't add to the meter, nothing new starts, and Back stops the exercise.
+- **Give it space:** now and then a grumpy Thistle turns its back, with a small "..." tell and a countdown ring above it. Leave it be until it turns around and it comes back calmer. A press in the first moment it turns (about 0.4 s) doesn't count, but fixing, offering, or breathing after that is impatience and raises the meter. The meter only falls while Thistle has its space, nothing new starts, and the Wait button is always safe to press.
 - **Sleep:** once the meter is below the white line and nothing is bugging Thistle for a few seconds, it falls asleep. That's a calm day, and the next morning starts.
 - **Blow-up:** if the meter fills, Thistle lets off steam for a moment and a fresh morning begins. There is no game over, and your calm-day count is kept.
 
@@ -40,6 +40,8 @@ Thistle's anger meter sits at the top (Calm, Grumpy from 30, Bristling from 60, 
 The pause menu has a **Reduced shake and flash** setting. It stops the furniture and screen shake, the lamp flicker and the blow-up flash, and softens the window glare. It starts on when your system asks for reduced motion, it can be changed from any screen (including the title card), and it and the mute choice are saved in `localStorage`.
 
 ## Status
+
+M2.1 is a cozy-pacing pass. Pending irritants and wants raise the meter much more slowly, new ones crop up far less often, breathing pauses them, the needs-space tell has a short grace, and a wrong item only adds about 5. A careful player gets Thistle to sleep in about 2 to 4 minutes, and the meter only boils over when things are left alone for a couple of minutes. Reloading mid-day still starts that day over from its morning meter.
 
 M2 adds breathing, giving Thistle space, an easier day-to-day ramp (later days start calmer, at most two irritants at once before day 4, and no new irritant right after you act), the Breathe and Wait buttons, and Art Dev's M2 art (breathing poses, breath ring, turned-away pose and tell, floor buttons). Each M2 sprite is optional, so an older manifest still runs with drawn stand-ins.
 
