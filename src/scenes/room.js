@@ -224,6 +224,7 @@ export class Room extends Phaser.Scene {
       this.tweens.add({ targets: this.flash, alpha: 0, duration: 700 });
     }
     this.time.delayedCall(2200, () => {
+      this.phase = 'card'; // stop the blow-up shake behind the card
       this.showCard('That was a big one', 'Everyone needs to let off steam sometimes. Tomorrow is a fresh start.',
         'Press Enter, Space, A, Select, or tap for a new morning', () => this.newDay(false));
     });
