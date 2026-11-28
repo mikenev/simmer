@@ -55,6 +55,11 @@ export const sfx = {
   breathOut: () => tone(330, 1.6, { to: 247, vol: 0.05 }),
   breathGood: () => [392, 494].forEach((f, i) => tone(f, 0.3, { delay: i * 0.12, vol: 0.1 })),
   away: () => tone(294, 0.5, { type: 'triangle', to: 247, vol: 0.07 }),
+  // Humming Simon notes (a soft pentatonic set) and a gentle off-note that isn't a buzzer.
+  note: (n) => tone([784, 659, 523, 587][n] || 523, 0.42, { type: 'triangle', vol: 0.12 }),
+  offNote: () => tone(330, 0.35, { type: 'triangle', to: 294, vol: 0.06 }),
+  tick: () => tone(880, 0.06, { vol: 0.05 }),
+  dodge: () => tone(500, 0.12, { type: 'square', to: 900, vol: 0.04 }),
   morning: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.3, { delay: i * 0.12, vol: 0.1 })),
 };
 

@@ -1,14 +1,15 @@
 import { unlockAudio } from './sfx.js';
 
 // Turns keyboard, Fire TV remote and gamepad input into a queue of actions:
-// 'up' 'down' 'left' 'right' 'act' 'back' 'mute' 'breathe'. Mouse and touch go through Phaser hotspots instead.
+// 'up' 'down' 'left' 'right' 'act' 'back' 'mute' 'breathe' 'hum' and hum notes 'n0'..'n3'. Mouse and touch go through Phaser hotspots instead.
 // It also tracks whether a "hold" input is down (Space, Enter, Z, Fire TV Select, gamepad A, or a held
 // pointer) for the breathing mini-game.
 const CODES = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'act', NumpadEnter: 'act', Space: 'act',
-  Escape: 'back', Backspace: 'back', KeyM: 'mute', KeyZ: 'breathe',
+  Escape: 'back', Backspace: 'back', KeyM: 'mute', KeyZ: 'breathe', KeyH: 'hum',
+  Digit1: 'n0', Digit2: 'n1', Digit3: 'n2', Digit4: 'n3', Numpad1: 'n0', Numpad2: 'n1', Numpad3: 'n2', Numpad4: 'n3',
 };
 // Fire TV / Android remotes. Some report a DOM code, some only a keyCode or a key name.
 // keyCodes are only trusted when the browser gives no usable code, so a plain R (keyCode 82) is not "Menu".

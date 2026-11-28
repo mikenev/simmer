@@ -560,6 +560,243 @@
       ],
       "framesNote": "0 normal, 1 pressed (face, icon and WAIT drop 2 px, darkened)",
       "note": "Hourglass plus pixel WAIT lettering. Suggested top-left: [88,236], 8 px to the right of the Breath button. The pair sits on the floor (y 236-264) and does not cover Thistle, the overlays, or the meter."
+    },
+    "humNotes": {
+      "file": "SM_HumNotes.png",
+      "size": [
+        256,
+        32
+      ],
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 8,
+      "origin": [
+        16,
+        16
+      ],
+      "layout": "pairs",
+      "positions": [
+        [
+          212,
+          138
+        ],
+        [
+          248,
+          138
+        ],
+        [
+          284,
+          138
+        ],
+        [
+          320,
+          138
+        ]
+      ],
+      "note": "Shared sheet of all 4 notes. Frames 2i = idle, 2i+1 = lit, for i in 0..3 (single teal note, gold beamed double, rose wave, blue star)."
+    },
+    "thistleHum": {
+      "file": "SM_Thistle_Hum.png",
+      "size": [
+        224,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 4,
+      "fps": 6,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "Humming: content closed eyes, mouth in an 'o' that pulses, small sound wiggles, a little bounce. Same 56x48 and feet-centre origin as M1/M2. Loop it while Thistle sings a phrase."
+    },
+    "thistleSleepy": {
+      "file": "SM_Thistle_Sleepy.png",
+      "size": [
+        224,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 4,
+      "fps": 3,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "Getting sleepy: sits visually between M1 calm and M1 asleep. Slightly squashed (14x11 vs calm 13x12 and asleep 15x9), flat prickles, half-lidded droopy eyes, a small yawn on frame 2. Loop slowly, or hold frame 0."
+    },
+    "menuPanel": {
+      "file": "SM_MenuPanel.png",
+      "size": [
+        96,
+        96
+      ],
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "nineSlice": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "cardSize": [
+        320,
+        140
+      ],
+      "pauseSize": [
+        260,
+        150
+      ],
+      "note": "Nine-sliceable menu panel matching the code-drawn look (fill #2e2238, 2 art-px / 4 game-px gold stroke #ffe36e). Slice [16,16,16,16] (left, right, top, bottom). Stretch to cardSize 320x140 (game 640x280) or pauseSize 260x150 (game 520x300). Origin top-left; centre on the 480x270 view."
+    },
+    "menuPanelGrumpy": {
+      "file": "SM_MenuPanel_Grumpy.png",
+      "size": [
+        96,
+        96
+      ],
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "nineSlice": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "cardSize": [
+        320,
+        140
+      ],
+      "pauseSize": [
+        260,
+        150
+      ],
+      "note": "Cross variant of the same 96x96 nine-slice (same borders). Reddish fill, copper trim, scuffs and tiny prickles in the 16 px corners so they do not smear when stretched. Swap it in as the game gets angrier."
+    },
+    "menuBtn": {
+      "file": "SM_MenuBtn.png",
+      "size": [
+        96,
+        20
+      ],
+      "frameWidth": 48,
+      "frameHeight": 20,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "nineSlice": [
+        8,
+        8,
+        6,
+        6
+      ],
+      "framesNote": "0 idle (dark), 1 focused/pressed (gold fill, matching the current #ffe36e row highlight)",
+      "note": "Nine-sliceable pause/settings row button, 48x20, slice [8,8,6,6]. Stretch to the row width (the current pause rows are a text line ~200-240 game px, so about 100-120 art px)."
+    },
+    "menuBtnGrumpy": {
+      "file": "SM_MenuBtn_Grumpy.png",
+      "size": [
+        96,
+        20
+      ],
+      "frameWidth": 48,
+      "frameHeight": 20,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "nineSlice": [
+        8,
+        8,
+        6,
+        6
+      ],
+      "framesNote": "0 idle (reddish), 1 focused/pressed (copper fill, a little prickle on the top edge)",
+      "note": "Cross variant of the menu row button. Same size, frames and slice borders as menuBtn."
+    },
+    "btnBreathGrumpy": {
+      "file": "SM_Btn_Breath_Grumpy.png",
+      "size": [
+        128,
+        28
+      ],
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        16,
+        236
+      ],
+      "framesNote": "0 normal, 1 pressed (face and icon drop 2 px, darkened) \u2014 same as M2",
+      "note": "Grumpy variant of M2 btnBreath: same 64x28, same pos [16,236], same pressed behaviour. Reddish scuffed frame, tiny prickles, a furrowed mark, same lungs icon."
+    },
+    "btnWaitGrumpy": {
+      "file": "SM_Btn_Wait_Grumpy.png",
+      "size": [
+        128,
+        28
+      ],
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        88,
+        236
+      ],
+      "framesNote": "0 normal, 1 pressed \u2014 same as M2",
+      "note": "Grumpy variant of M2 btnWait: same 64x28, same pos [88,236], same pressed behaviour. Reddish scuffed frame, tiny prickles, furrowed mark, hourglass + WAIT."
+    },
+    "getReady": {
+      "file": "SM_GetReady.png",
+      "size": [
+        800,
+        56
+      ],
+      "frameWidth": 200,
+      "frameHeight": 56,
+      "frames": 4,
+      "fps": 2,
+      "origin": [
+        100,
+        28
+      ],
+      "pos": [
+        300,
+        36
+      ],
+      "framesNote": "0 GET READY + mid ring; 1-3 GET READY with 3, 2, 1 and a shrinking ring",
+      "note": "Breathing lead-in graphic. Origin is the centre. Suggested pos [300, 36] (right of the game's 3x meter, which occupies about art x 10-166, y 6-30; left of the settings gear at art ~438,30). Overlays the upper window; it is a temporary HUD. The current ready stage is 1.6 s \u2014 at fps 2 the four frames last 2 s; the game may hold frame 0, or play 1-3 in the remaining time, or scale it."
     }
   },
   "hotspots": {
@@ -603,5 +840,6 @@
       250
     ]
   },
-  "_noteM2": "Simmer M2 art. Same conventions as M1 / Deep Trouble: frameWidth/frameHeight make a strip, fps+frames an animation, origin in source px; manifest scale 2 (game view 480x270 -> 960x540). 'pos' is top-left on the 480x270 view. Does not replace any M1 file."
+  "_noteM2": "Simmer M2 art. Same conventions as M1 / Deep Trouble: frameWidth/frameHeight make a strip, fps+frames an animation, origin in source px; manifest scale 2 (game view 480x270 -> 960x540). 'pos' is top-left on the 480x270 view. Does not replace any M1 file.",
+  "_noteM3": "M3 (Art Dev, /workspace/simmer-art/m3): humNotes (pairs idle/lit per note, wainscot row), thistleHum, thistleSleepy, menuPanel(+Grumpy) and menuBtn(+Grumpy) nine-slices, grumpy Breath/Wait buttons, getReady countdown. All optional; the game draws stand-ins without them."
 }
