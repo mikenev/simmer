@@ -397,6 +397,169 @@
         14
       ],
       "note": "corner brackets only; 9-slice with 14 px borders to size around any hotspot"
+    },
+    "thistleInhale": {
+      "file": "SM_Thistle_Inhale.png",
+      "size": [
+        336,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 6,
+      "fps": 1.5,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "durationMs": [
+        550,
+        600,
+        650,
+        700,
+        750,
+        750
+      ],
+      "note": "Calm rest -> full inhale. Frame 0 matches M1 SM_Thistle_Calm frame 0 and exhale frame 5. Frame 5 matches exhale frame 0. Uniform fps 1.5 is 4 s; durationMs is an optional ease that also sums to 4000. Game may scale."
+    },
+    "thistleExhale": {
+      "file": "SM_Thistle_Exhale.png",
+      "size": [
+        336,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 6,
+      "fps": 1.5,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "durationMs": [
+        750,
+        750,
+        700,
+        650,
+        600,
+        550
+      ],
+      "note": "Full inhale -> calm rest, with a small breath puff on frames 1-4. Frame 0 matches inhale frame 5 (no puff). Frame 5 matches inhale frame 0. Play inhale then exhale to loop. Uniform fps 1.5 is 4 s; durationMs sums to 4000."
+    },
+    "thistleAway": {
+      "file": "SM_Thistle_Away.png",
+      "size": [
+        112,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 2,
+      "fps": 2,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "Needs-space pose, turned away: back and prickles, no face, no belly. Same 56x48 and feet-centre origin as M1. Frame 1 is a slight hunch / prickle rustle; loop it slowly or hold frame 0."
+    },
+    "tellSpace": {
+      "file": "SM_Tell_Space.png",
+      "size": [
+        24,
+        24
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "frames": 1,
+      "origin": [
+        12,
+        23
+      ],
+      "tellOffset": [
+        0,
+        -50
+      ],
+      "note": "Needs-space tell: a tiny turned-away thistle and three dots, transparent 24x24. Origin is the bottom-centre. Place at Thistle feet origin + tellOffset [0,-50] to float a few pixels above the sprite. Also fits the M1 wantBubble itemInset [7,4,24,24]."
+    },
+    "breathRing": {
+      "file": "SM_BreathRing.png",
+      "size": [
+        512,
+        64
+      ],
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 8,
+      "fps": 2,
+      "origin": [
+        32,
+        32
+      ],
+      "pingPong": true,
+      "yoyo": true,
+      "radii": [
+        8,
+        11,
+        14,
+        17,
+        20,
+        23,
+        25,
+        27
+      ],
+      "note": "Expand-only strip, 8 frames, small to large. Play ping-pong / yoyo (0..7..0) so it expands on inhale and contracts on exhale. At 2 fps a one-way pass is 4 s, matching the 4 s breath half-cycle. Soft teal/mint glow uses a few alpha pixels (same idea as the M1 lamp). Origin is the centre; a cream tick sits at 12 o'clock. Place on Thistle's chest (frame pixel 28,28, which is feet origin + (0,-17))."
+    },
+    "btnBreath": {
+      "file": "SM_Btn_Breath.png",
+      "size": [
+        128,
+        28
+      ],
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        16,
+        236
+      ],
+      "framesNote": "0 normal, 1 pressed (face and icon drop 2 px, darkened)",
+      "note": "Lungs icon, no text. Suggested top-left on the 480x270 view: [16,236], on the floor in front of the bed, left of Thistle, below the meter."
+    },
+    "btnWait": {
+      "file": "SM_Btn_Wait.png",
+      "size": [
+        128,
+        28
+      ],
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "frames": 2,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        88,
+        236
+      ],
+      "framesNote": "0 normal, 1 pressed (face, icon and WAIT drop 2 px, darkened)",
+      "note": "Hourglass plus pixel WAIT lettering. Suggested top-left: [88,236], 8 px to the right of the Breath button. The pair sits on the floor (y 236-264) and does not cover Thistle, the overlays, or the meter."
     }
   },
   "hotspots": {
@@ -430,6 +593,15 @@
         252
       ]
     },
-    "note": "BG pixel centres for the focus ring; item spots are suggestions on the rug"
-  }
+    "note": "BG pixel centres for the focus ring; item spots are suggestions on the rug",
+    "btnBreath": [
+      48,
+      250
+    ],
+    "btnWait": [
+      120,
+      250
+    ]
+  },
+  "_noteM2": "Simmer M2 art. Same conventions as M1 / Deep Trouble: frameWidth/frameHeight make a strip, fps+frames an animation, origin in source px; manifest scale 2 (game view 480x270 -> 960x540). 'pos' is top-left on the 480x270 view. Does not replace any M1 file."
 }

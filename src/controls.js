@@ -1,12 +1,14 @@
 import { unlockAudio } from './sfx.js';
 
 // Turns keyboard, Fire TV remote and gamepad input into a queue of actions:
-// 'up' 'down' 'left' 'right' 'act' 'back' 'mute'. Mouse and touch go through Phaser hotspots instead.
+// 'up' 'down' 'left' 'right' 'act' 'back' 'mute' 'breathe'. Mouse and touch go through Phaser hotspots instead.
+// It also tracks whether a "hold" input is down (Space, Enter, Z, Fire TV Select, gamepad A, or a held
+// pointer) for the breathing mini-game.
 const CODES = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'act', NumpadEnter: 'act', Space: 'act',
-  Escape: 'back', Backspace: 'back', KeyM: 'mute',
+  Escape: 'back', Backspace: 'back', KeyM: 'mute', KeyZ: 'breathe',
 };
 // Fire TV / Android remotes. Some report a DOM code, some only a keyCode or a key name.
 // keyCodes are only trusted when the browser gives no usable code, so a plain R (keyCode 82) is not "Menu".
@@ -19,7 +21,7 @@ export function mapKey(e) {
   const noCode = !e.code || e.code === 'Unidentified';
   let a = CODES[e.code] || KEYNAMES[e.key] || null;
   if (!a && (noCode || e.keyCode === 4 || e.keyCode === 179)) a = KEYCODES[e.keyCode] || null;
-  if (a && e.repeat && (a === 'act' || a === 'back' || a === 'mute')) return { action: a, swallow: true };
+  if (a && e.repeat && a !== 'up' && a !== 'down' && a !== 'left' && a !== 'right') return { action: a, swallow: true };
   return a ? { action: a } : null;
 }
 
@@ -27,14 +29,35 @@ export class Controls {
   constructor(scene) {
     this.queue = [];
     this.pad = { held: {}, dir: null, next: 0 };
+    this.holds = new Set();
+    this.pointerHeld = false;
+    const holdId = (e) => e.code && e.code !== 'Unidentified' ? e.code : `k${e.keyCode}`;
     this.onKey = (e) => {
       const m = mapKey(e);
       if (!m) return;
       e.preventDefault();
+      if (m.action === 'act' || m.action === 'breathe') this.holds.add(holdId(e));
       if (!m.swallow) this.queue.push(m.action);
     };
+    this.onKeyUp = (e) => { this.holds.delete(holdId(e)); };
+    this.onBlur = () => { this.holds.clear(); this.pointerHeld = false; };
+    this.onPointerUp = () => { this.pointerHeld = false; };
     window.addEventListener('keydown', this.onKey);
-    const off = () => window.removeEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
+    // A real context menu can swallow pointerup; the game's own (suppressed) one must not drop a hold.
+    this.onMenu = (e) => { if (!e.defaultPrevented) this.pointerHeld = false; };
+    window.addEventListener('contextmenu', this.onMenu);
+    const off = () => {
+      window.removeEventListener('keydown', this.onKey);
+      window.removeEventListener('keyup', this.onKeyUp);
+      window.removeEventListener('blur', this.onBlur);
+      window.removeEventListener('pointerup', this.onPointerUp);
+      window.removeEventListener('pointercancel', this.onPointerUp);
+      window.removeEventListener('contextmenu', this.onMenu);
+    };
     scene.events.once('shutdown', off);
     scene.events.once('destroy', off);
   }
@@ -71,6 +94,9 @@ export class Controls {
       this.pad.next = time + 160;
     }
   }
+
+  // True while any hold input is down.
+  held() { return this.holds.size > 0 || this.pointerHeld || !!this.pad.held[0]; }
 
   poll(time) {
     this.pollPad(time);

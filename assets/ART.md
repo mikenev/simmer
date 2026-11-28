@@ -77,3 +77,7 @@ Deep Trouble's family: dark ink line, 3–4 tones per material (shade / base / l
 - **Window** is overlay-only (the BG wall behind it is plain), so always draw `windowBright` or `windowDrawn`.
 - **Hit rects** are suggestions; the game can use its own.
 - Not drawn (not in the brief): menus and fonts, the "needs space" tell, the breath ring and hum-note art.
+
+## M2 additions
+
+Art Dev's M2 sprites were merged into `manifest.json` (originals in `/workspace/simmer-art/m2/`): `thistleInhale` and `thistleExhale` (6-frame breathing strips, stepped by the game in time with the breath ring rather than played by fps), `thistleAway` (the needs-space pose), `tellSpace` (placed at feet + (0,−50)), `breathRing` (8 frames, frame chosen from the ring size; tinted orange when the hold is out of step), and `btnBreath` / `btnWait` (frame 1 is the pressed look). The game's hit boxes for the buttons are their 64×28 frames at the suggested positions.
