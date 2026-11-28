@@ -15,8 +15,9 @@ export const TUNE = {
   startBase: 45, startPerDay: 2, startMax: 52,
   irritantRate: 0.22,  // each running irritant, per second
   wishRate: 0.1,       // while Thistle wants something
-  calmRate: 0.05,      // drop when nothing is bothering Thistle
-  rightItem: -5, wrongItem: 5, notNow: 4, fix: -2,
+  calmRate: 0.15,      // drop when nothing is bothering Thistle (M3: up from 0.05 so day 1 sleeps in ~1.5-3 min)
+  // M3: smaller per-action calms balance the faster calmRate and the new hum; a not-yet offer costs nothing.
+  rightItem: -3, wrongItem: 5, notNow: 0, fix: -1,
   sleepAt: 15, sleepHold: 3, drowsyAt: 25,
   spawnMin: 22, spawnMax: 32, spawnPerDay: 1, spawnFloor: 16,
   maxIrritantsEarly: 2, earlyDays: 4, // at most this many running at once before day earlyDays
@@ -24,12 +25,20 @@ export const TUNE = {
   wishMin: 12, wishMax: 20, wishFirstMin: 4, wishFirstMax: 8,
   hintAfter: 6,        // seconds before the art's thought bubble spells out the want
   // Breathing: hold while the ring grows, let go while it shrinks.
-  breathReady: 1.6, breathIn: 2.4, breathOut: 2.4, breathCycles: 3, breathGrace: 0.45,
-  breathPass: 0.65, breathGood: -2, breathMiss: 2, breathMash: 3, mashPresses: 2,
+  breathReady: 3, breathIn: 2.4, breathOut: 2.4, breathCycles: 3, breathGrace: 0.45,
+  breathPass: 0.65, breathGood: -1, breathMiss: 0, breathMash: 3, mashPresses: 2,
   // Give it space: Thistle turns away; waiting it out calms, acting is impatience.
   spaceFirst: 20, spaceMin: 28, spaceMax: 42, spaceDur: 6, spaceAt: 25,
   spaceReward: -4, impatience: 5,
   spaceGrace: 0.4,     // seconds after the tell appears before acting counts as impatience
+  // Humming Simon: Thistle hums a short phrase of colored notes; hum it back to calm it. A miss costs nothing.
+  humLen: 3, humLenLate: 4, humLongDay: 4, humLead: 0.9, humNote: 0.55, humGap: 0.2,
+  humIdle: 7,          // seconds with no note pressed before the round quietly ends
+  humGood: -4, humCooldown: 25,
+  // The game's own temper: failures stack, and an upset room shakes, dodges presses and mutters.
+  upsetAt: 60, temperUpset: 2, temperMax: 3, temperDecay: 20,
+  grumbleEvery: 6,     // seconds between small screen grumbles while upset
+  dodgeBase: 0.25, dodgePerTemper: 0.08, dodgeMax: 0.5, dodgeGap: 4,
 };
 
 const ITEMS = ['snack', 'blanket', 'toy'];
@@ -56,23 +65,33 @@ const STARTED = {
 };
 
 const BREATH_MSG = {
-  ready: 'Get ready. Hold when the ring grows.',
+  ready: 'Get ready... hold when the ring grows',
   in: 'Breathe in... hold',
   out: 'Breathe out... let go',
 };
+
+// Hum notes: index 0..3 = up, right, down, left (arrows, D-pad, 1-4 keys, or tap the pads).
+const NOTE_DIRS = { up: 0, right: 1, down: 2, left: 3, n0: 0, n1: 1, n2: 2, n3: 3 };
+const NOTE_COL = [0x8ee6a0, 0x7fb6ff, 0xffb86b, 0xe58fd8];
+const NOTE_POS = [[0, -54], [54, 0], [0, 54], [-54, 0]];
+const NOTE_KEY = ['\u2191 1', '\u2192 2', '\u2193 3', '\u2190 4'];
+// Mild, kind grumbles from the game itself. Never at the player's expense.
+const DODGE_LINES = ['Even this button needs a second.', 'The button scoots away. Try again.', 'Hmph. The room is a little touchy.', 'Not that fast. It\'s all right.'];
+const MENU_LINES = ['Easy now.', 'Thistle would like a moment.', 'Even this menu needs a second.', 'Deep breaths, everyone. Menus too.'];
 
 // Hand-made focus-ring moves for the art layout, so every arrow press goes somewhere sensible.
 const ART_NAV = {
   window: { left: 'lamp', right: 'faucet', up: 'mute', down: 'snack' },
   lamp: { left: 'breathe', right: 'window', up: 'window', down: 'wait' },
   faucet: { left: 'window', right: 'settings', up: 'mute', down: 'blanket' },
-  snack: { left: 'wait', right: 'blanket', up: 'window', down: 'wait' },
+  snack: { left: 'hum', right: 'blanket', up: 'window', down: 'hum' },
   blanket: { left: 'snack', right: 'toy', up: 'faucet', down: 'toy' },
   toy: { left: 'blanket', right: 'faucet', up: 'faucet', down: 'blanket' },
   mute: { left: 'window', right: 'settings', down: 'faucet', up: 'window' },
   settings: { left: 'mute', down: 'faucet', right: 'mute', up: 'mute' },
-  breathe: { right: 'wait', up: 'lamp', left: 'wait', down: 'wait' },
-  wait: { left: 'breathe', right: 'snack', up: 'lamp', down: 'breathe' },
+  breathe: { right: 'wait', up: 'lamp', left: 'hum', down: 'wait' },
+  wait: { left: 'breathe', right: 'hum', up: 'lamp', down: 'breathe' },
+  hum: { left: 'wait', right: 'snack', up: 'lamp', down: 'breathe' },
 };
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -101,6 +120,16 @@ export class Room extends Phaser.Scene {
     this.wishAge = 0;
     this.breath = null;
     this.space = null;
+    this.hum = null;
+    this.humReadyAt = 0;
+    this.temper = 0;
+    this.temperAt = 0;
+    this.lastDodge = -99;
+    this.dodgedLast = false;
+    this.dodgeForce = null; // QA: null = random, 0 = never, 1 = always (still never twice in a row)
+    this.dodgeCount = 0;
+    this.shakeCount = 0;
+    this.nextGrumble = 0;
     this.lastActionT = -99;
     this.waitPressAt = -99;
     this.ctl = new Controls(this);
@@ -116,6 +145,9 @@ export class Room extends Phaser.Scene {
     this.btnG = this.add.graphics().setDepth(24);
     this.breathText = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '20px', color: '#ffffff', stroke: '#2a1a22', strokeThickness: 5, fontStyle: 'bold' }).setOrigin(0.5).setDepth(23);
     this.thG = this.add.graphics().setDepth(6);
+    this.humG = this.add.graphics().setDepth(8);
+    this.dodgeG = this.add.graphics().setDepth(26);
+    this.sleepyZ = this.add.text(0, 0, 'z', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold', stroke: '#2a1a22', strokeThickness: 4 }).setDepth(9).setVisible(false);
     this.zzz = this.add.text(540, 330, '', { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold' }).setDepth(7);
     this.hud = this.add.graphics().setDepth(20);
     this.meterText = this.add.text(48, 58, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', fontStyle: 'bold' }).setDepth(21);
@@ -136,6 +168,7 @@ export class Room extends Phaser.Scene {
 
     if (this.input.mouse) this.input.mouse.disableContextMenu();
     this.buildHotspots();
+    this.buildNotes();
     this.buildPause();
 
     this.input.on('pointerdown', (pointer, over) => {
@@ -157,13 +190,14 @@ export class Room extends Phaser.Scene {
   buildHotspots() {
     const on = (id) => this.irritants && this.irritants[id];
     this.spots = [
-      { id: 'window', x: 130, y: 190, w: 180, h: 170, label: () => on('window') ? 'Bright window: draw the curtain' : 'Window (curtain drawn)', act: () => this.fix('window') },
-      { id: 'lamp', x: 300, y: 290, w: 100, h: 230, label: () => on('lamp') ? 'Buzzing lamp: fix it' : 'Lamp (quiet)', act: () => this.fix('lamp') },
-      { id: 'faucet', x: 840, y: 300, w: 150, h: 120, label: () => on('faucet') ? 'Dripping faucet: tighten it' : 'Faucet (snug)', act: () => this.fix('faucet') },
-      { id: 'snack', x: 625, y: 478, w: 80, h: 64, label: () => 'Offer the snack', act: () => this.offer('snack') },
-      { id: 'blanket', x: 720, y: 478, w: 90, h: 64, label: () => 'Offer the blanket', act: () => this.offer('blanket') },
-      { id: 'toy', x: 815, y: 478, w: 80, h: 64, label: () => 'Offer the toy', act: () => this.offer('toy') },
-      { id: 'breathe', x: 100, y: 500, w: 160, h: 52, btn: true, label: () => 'Breathe with Thistle (hold Z or Space)', act: () => this.startBreath() },
+      { id: 'window', dodge: true, x: 130, y: 190, w: 180, h: 170, label: () => on('window') ? 'Bright window: draw the curtain' : 'Window (curtain drawn)', act: () => this.fix('window') },
+      { id: 'lamp', dodge: true, x: 300, y: 290, w: 100, h: 230, label: () => on('lamp') ? 'Buzzing lamp: fix it' : 'Lamp (quiet)', act: () => this.fix('lamp') },
+      { id: 'faucet', dodge: true, x: 840, y: 300, w: 150, h: 120, label: () => on('faucet') ? 'Dripping faucet: tighten it' : 'Faucet (snug)', act: () => this.fix('faucet') },
+      { id: 'snack', dodge: true, x: 625, y: 478, w: 80, h: 64, label: () => 'Offer the snack', act: () => this.offer('snack') },
+      { id: 'blanket', dodge: true, x: 720, y: 478, w: 90, h: 64, label: () => 'Offer the blanket', act: () => this.offer('blanket') },
+      { id: 'toy', dodge: true, x: 815, y: 478, w: 80, h: 64, label: () => 'Offer the toy', act: () => this.offer('toy') },
+      { id: 'breathe', x: 100, y: 500, w: 160, h: 52, btn: true, dodge: true, label: () => 'Breathe with Thistle (hold Z or Space)', act: () => this.startBreath() },
+      { id: 'hum', x: 404, y: 500, w: 120, h: 52, btn: true, plain: true, dodge: true, label: () => 'Hum with Thistle (H)', act: () => this.startHum() },
       { id: 'wait', x: 262, y: 500, w: 120, h: 52, btn: true, label: () => this.space ? 'Wait quietly' : 'Wait', act: () => this.waitQuietly() },
       { id: 'mute', x: 876, y: 60, w: 56, h: 60, label: () => settings.muted ? 'Sound is off (M)' : 'Sound is on (M)', act: () => this.toggleMute() },
       { id: 'settings', x: 930, y: 60, w: 60, h: 60, label: () => 'Settings (Esc)', act: () => this.openPause() },
@@ -174,21 +208,37 @@ export class Room extends Phaser.Scene {
     this.focus = this.spots.findIndex((s) => s.id === 'snack');
     this.spots.forEach((s, i) => {
       s.zone = this.add.zone(s.x, s.y, s.w, s.h).setInteractive({ useHandCursor: true }).setDepth(s.id === 'settings' || s.id === 'mute' ? 32 : 30);
-      s.zone.on('pointerover', () => { if (!this.card && !this.paused && !this.breath) this.focus = i; });
+      s.zone.on('pointerover', () => { if (!this.card && !this.paused && !this.breath && !this.hum) this.focus = i; });
       s.zone.on('pointerdown', () => {
         if (this.paused) return;
         if (s.id === 'settings') { this.openPause(); return; } // settings stay reachable from cards and while breathing
-        if (this.card || this.breath) return;
+        if (this.card || this.breath || this.hum) return;
         this.focus = i;
+        if (this.tryDodge(i, 'pointer')) return;
+        this.dodgedLast = false;
         s.act();
       });
     });
     this.btnText = {};
     for (const s of this.spots.filter((x) => x.btn)) {
-      this.btnText[s.id] = this.art && this.artObj.btn
+      this.btnText[s.id] = this.art && this.artObj.btn && !s.plain
         ? this.add.text(s.x, s.y - s.h / 2 - 4, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#2a1a22', strokeThickness: 4, fontStyle: 'bold' }).setOrigin(0.5, 1).setDepth(25)
         : this.add.text(s.x, s.y, '', { fontFamily: FONT, fontSize: '19px', color: '#2e2238', fontStyle: 'bold' }).setOrigin(0.5).setDepth(25);
     }
+  }
+
+  // Four colored note pads around Thistle's head for Humming Simon; tappable while a round is on.
+  buildNotes() {
+    const [cx, cy] = this.art ? [ART_THISTLE[0], 300] : [480, 280];
+    this.notePads = NOTE_POS.map(([dx, dy], n) => {
+      const x = cx + dx;
+      const y = cy + dy;
+      const zone = this.add.zone(x, y, 64, 64).setInteractive({ useHandCursor: true }).setDepth(36);
+      zone.input.enabled = false;
+      zone.on('pointerdown', () => { if (!this.paused && this.hum) this.humPress(n); });
+      const label = this.add.text(x, y, NOTE_KEY[n], { fontFamily: FONT, fontSize: '14px', color: '#2e2238', fontStyle: 'bold' }).setOrigin(0.5).setDepth(9).setVisible(false);
+      return { x, y, zone, label };
+    });
   }
 
   spotById(id) { return this.spots.find((s) => s.id === id); }
@@ -227,10 +277,12 @@ export class Room extends Phaser.Scene {
 
   drawRing() {
     this.ring.clear();
-    const hidden = this.card || this.paused || this.breath;
-    if (this.art) drawRingArt(this, this.spots[this.focus], !hidden);
+    const hidden = this.card || this.paused || this.breath || this.hum;
+    const f = this.spots[this.focus];
+    const off = this.hopOffset(f);
+    if (this.art) drawRingArt(this, off ? { ...f, x: f.x + off } : f, !hidden);
     if (hidden) { this.ringLabel.setVisible(false); return; }
-    const s = this.spots[this.focus];
+    const s = off ? { ...f, x: f.x + off } : f;
     if (!this.art) {
     const pulse = settings.reduced ? 0 : Math.sin(this.t * 6) * 2;
     this.ring.lineStyle(4, 0xffe36e, 1);
@@ -255,6 +307,15 @@ export class Room extends Phaser.Scene {
     this.calmHold = 0;
     this.breath = null;
     this.space = null;
+    this.hum = null;
+    this.humReadyAt = 0;
+    this.temper = 0;
+    this.temperAt = 0;
+    this.dodgedLast = false;
+    this.lastDodge = -99;
+    this.nextGrumble = 0;
+    if (this.spots) for (const sp of this.spots) sp.hop = null;
+    if (this.pauseMutter) this.pauseMutter.setText('');
     this.spaceTimer = progress.day === 1 ? TUNE.spaceFirst : rand(TUNE.spaceMin, TUNE.spaceMax) * 0.6;
     this.moodUntil = 0;
     this.mood = null;
@@ -283,6 +344,8 @@ export class Room extends Phaser.Scene {
     this.wish = null;
     this.breath = null;
     this.space = null;
+    this.hum = null;
+    this.temper = 0; // when Thistle sleeps, the game itself calms down too
     progress.calmDays += 1;
     progress.day += 1;
     saveProgress();
@@ -300,11 +363,13 @@ export class Room extends Phaser.Scene {
     this.wish = null;
     this.breath = null;
     this.space = null;
+    this.hum = null;
     progress.day += 1;
     saveProgress();
     sfx.blowup();
     this.toast("Thistle lets it all out. That's okay.");
     if (!settings.reduced) {
+      this.shakeCount += 1;
       this.cameras.main.shake(900, 0.012);
       this.flash.setAlpha(0.45);
       this.tweens.add({ targets: this.flash, alpha: 0, duration: 700 });
@@ -329,6 +394,7 @@ export class Room extends Phaser.Scene {
     sfx.wrong();
     this.toast('Easy now. Thistle would like a moment.');
     this.setMood('frown');
+    this.fail();
     return true;
   }
 
@@ -367,11 +433,12 @@ export class Room extends Phaser.Scene {
       sfx.wrong();
       this.toast("Not that one. It's all right.");
       this.setMood('frown');
+      this.fail();
     } else {
+      // Nothing wanted yet: a gentle no, with no penalty.
       this.bump(TUNE.notNow);
-      sfx.wrong();
-      this.toast("Thistle doesn't want that right now.");
-      this.setMood('frown');
+      sfx.nav();
+      this.toast("Thistle doesn't want that right now. Maybe later.");
     }
   }
 
@@ -380,8 +447,8 @@ export class Room extends Phaser.Scene {
     if (this.phase !== 'play' || this.breath) return;
     if (this.impatient()) return;
     this.lastActionT = this.t;
-    this.breath = { stage: 'ready', left: TUNE.breathReady, cycle: 0, good: 0, total: 0, presses: 0, mashed: false, wasHeld: this.ctl.held(), calmed: 0 };
-    this.toast('Breathe with Thistle. Hold while the ring grows, let go while it shrinks.');
+    this.breath = { stage: 'ready', left: TUNE.breathReady, count: Math.ceil(TUNE.breathReady), cycle: 0, good: 0, total: 0, presses: 0, mashed: false, wasHeld: this.ctl.held(), calmed: 0 };
+    this.toast('Get ready. Hold while the ring grows, let go while it shrinks.');
   }
 
   stopBreath(msg) {
@@ -396,6 +463,7 @@ export class Room extends Phaser.Scene {
     if (held && !b.wasHeld) b.presses += 1;
     b.wasHeld = held;
     b.left -= dt;
+    if (b.stage === 'ready' && b.left > 0 && Math.ceil(b.left) < b.count) { b.count = Math.ceil(b.left); sfx.tick(); }
     if (b.stage !== 'ready') {
       const dur = b.stage === 'in' ? TUNE.breathIn : TUNE.breathOut;
       if (dur - b.left > TUNE.breathGrace) {
@@ -409,6 +477,7 @@ export class Room extends Phaser.Scene {
         sfx.wrong();
         this.toast('Easy now. Slow, steady breaths.');
         this.setMood('frown');
+        this.fail();
       }
     }
     if (b.left > 0) return;
@@ -422,9 +491,9 @@ export class Room extends Phaser.Scene {
           sfx.breathGood();
           this.setMood('happy');
         } else if (!b.mashed) {
+          // A missed breath costs nothing; it just doesn't help.
           this.bump(TUNE.breathMiss);
-          sfx.wrong();
-          this.toast('Out of step. Follow the ring.');
+          this.toast('Out of step, and that is fine. Follow the ring.');
         }
         if (b.cycle >= TUNE.breathCycles) {
           this.stopBreath(b.calmed ? `Thistle breathes with you. ${b.calmed} calm breath${b.calmed > 1 ? 's' : ''}.` : 'That one was bumpy. Try again any time.');
@@ -452,6 +521,123 @@ export class Room extends Phaser.Scene {
     if (!b || b.stage === 'ready') return 0;
     if (b.stage === 'in') return 1 - b.left / TUNE.breathIn;
     return b.left / TUNE.breathOut;
+  }
+
+  // ---------- humming Simon ----------
+  startHum() {
+    if (this.phase !== 'play' || this.breath || this.hum) return;
+    if (this.impatient()) return;
+    if (this.t < this.humReadyAt) { this.toast('Thistle is still humming the last tune to itself. Soon.'); return; }
+    this.lastActionT = this.t;
+    const len = progress.day >= TUNE.humLongDay ? TUNE.humLenLate : TUNE.humLen;
+    const seq = [];
+    while (seq.length < len) {
+      const n = Math.floor(Math.random() * 4);
+      if (n !== seq[seq.length - 1]) seq.push(n);
+    }
+    this.hum = { stage: 'listen', seq, i: 0, left: TUNE.humLead, lit: -1, litLeft: 0, idle: 0 };
+    this.toast('Thistle hums a little tune. Listen, then hum it back.');
+  }
+
+  stepHum(dt) {
+    const h = this.hum;
+    h.litLeft -= dt;
+    if (h.litLeft <= 0) h.lit = -1;
+    if (h.stage === 'listen') {
+      h.left -= dt;
+      if (h.left > 0) return;
+      if (h.i < h.seq.length) {
+        h.lit = h.seq[h.i];
+        h.litLeft = TUNE.humNote;
+        sfx.note(h.lit);
+        h.i += 1;
+        h.left = TUNE.humNote + TUNE.humGap;
+      } else {
+        h.stage = 'echo';
+        h.i = 0;
+        h.idle = 0;
+      }
+      return;
+    }
+    h.idle += dt;
+    if (h.idle >= TUNE.humIdle) this.endHum(false, 'Thistle hums on by itself. Join in any time.');
+  }
+
+  humPress(n) {
+    const h = this.hum;
+    if (!h || h.stage !== 'echo' || this.phase !== 'play') return;
+    h.idle = 0;
+    h.lit = n;
+    h.litLeft = 0.3;
+    if (n === h.seq[h.i]) {
+      sfx.note(n);
+      h.i += 1;
+      if (h.i >= h.seq.length) this.endHum(true);
+    } else {
+      sfx.offNote();
+      this.endHum(false, "Not quite, but Thistle liked the company.");
+    }
+  }
+
+  endHum(ok, msg) {
+    this.hum = null;
+    this.lastActionT = this.t;
+    this.humReadyAt = this.t + (ok ? TUNE.humCooldown : 1.5);
+    if (ok) {
+      this.bump(TUNE.humGood);
+      this.temper = Math.max(0, this.temper - 1);
+      sfx.right();
+      this.setMood('happy');
+      this.toast('You hummed it back. Thistle sways along, calmer.');
+    } else if (msg) this.toast(msg);
+  }
+
+  // ---------- the game's own temper ----------
+  upset() { return this.phase === 'play' && (this.meter >= TUNE.upsetAt || this.temper >= TUNE.temperUpset); }
+
+  fail() {
+    this.temper = Math.min(TUNE.temperMax, this.temper + 1);
+    this.temperAt = this.t;
+    if (this.upset()) {
+      this.shakeScreen(260, 0.003 + 0.0015 * this.temper);
+      this.nextGrumble = this.t + TUNE.grumbleEvery;
+    }
+  }
+
+  // Screen shake that reduced motion turns off completely.
+  shakeScreen(ms, amt) {
+    if (settings.reduced) return;
+    this.shakeCount += 1;
+    this.cameras.main.shake(ms, amt);
+  }
+
+  dodgeChance() {
+    if (this.dodgeForce !== null) return this.dodgeForce;
+    return Math.min(TUNE.dodgeMax, TUNE.dodgeBase + TUNE.dodgePerTemper * this.temper);
+  }
+
+  // When the room is upset, a press on a reversible control may "dodge": the control hops away and the
+  // press lands on nothing. Never twice in a row, never on mute/settings, and never with reduced motion.
+  tryDodge(i, via) {
+    const s = this.spots[i];
+    if (!s || !s.dodge || settings.reduced || !this.upset() || this.phase !== 'play' || this.space) return false;
+    if (this.dodgedLast || this.t - this.lastDodge < TUNE.dodgeGap) return false;
+    if (Math.random() >= this.dodgeChance()) return false;
+    this.dodgedLast = true;
+    this.lastDodge = this.t;
+    this.dodgeCount += 1;
+    s.hop = { t: this.t, dir: Math.random() < 0.5 ? -1 : 1 };
+    sfx.dodge();
+    this.toast(Phaser.Utils.Array.GetRandom(DODGE_LINES));
+    // Focus stays put (the ring hops with the control), so the next press retries the same control.
+    return true;
+  }
+
+  hopOffset(s) {
+    if (!s || !s.hop) return 0;
+    const k = (this.t - s.hop.t) / 0.4;
+    if (settings.reduced || k < 0 || k >= 1) { s.hop = null; return 0; }
+    return Math.sin(k * Math.PI) * 26 * s.hop.dir;
   }
 
   // ---------- give it space ----------
@@ -516,9 +702,11 @@ export class Room extends Phaser.Scene {
     c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x120c18, 0.75).setInteractive());
     c.add(this.add.rectangle(W / 2, H / 2, 520, 300, 0x2e2238, 0.97).setStrokeStyle(4, 0xffe36e));
     c.add(this.add.text(W / 2, H / 2 - 110, 'Paused', { fontFamily: FONT, fontSize: '34px', color: '#ffe36e', fontStyle: 'bold' }).setOrigin(0.5));
+    this.pauseMutter = this.add.text(W / 2, H / 2 - 76, '', { fontFamily: FONT, fontSize: '16px', color: '#ffb8a8', fontStyle: 'italic' }).setOrigin(0.5);
+    c.add(this.pauseMutter);
     this.pauseRows = [
       { text: () => 'Resume', act: () => this.closePause() },
-      { text: () => `Reduced shake and flash: ${settings.reduced ? 'On' : 'Off'}`, act: () => { settings.reduced = !settings.reduced; saveSettings(); } },
+      { text: () => `Reduced shake and flash: ${settings.reduced ? 'On' : 'Off'}`, act: () => { settings.reduced = !settings.reduced; if (settings.reduced) this.cameras.main.resetFX(); saveSettings(); } },
       { text: () => `Sound: ${settings.muted ? 'Off' : 'On'}  (M)`, act: () => toggleMute() },
     ];
     this.pauseRows.forEach((r, i) => {
@@ -538,8 +726,11 @@ export class Room extends Phaser.Scene {
     if (this.paused) return;
     this.paused = true;
     this.pauseFocus = 0;
+    // An upset room mutters a mild line on the menu too (text only; it never moves the menu).
+    this.pauseMutter.setText(this.upset() || this.temper > 0 ? Phaser.Utils.Array.GetRandom(MENU_LINES) : '');
     this.drawPause();
     this.pauseBox.setVisible(true);
+    for (const p of this.notePads) p.zone.input.enabled = false;
     this.tweens.pauseAll();
     this.time.paused = true;
   }
@@ -569,16 +760,28 @@ export class Room extends Phaser.Scene {
       else if (a === 'act') this.pauseRows[this.pauseFocus].act();
       return;
     }
-    if (a === 'back' && !this.breath) { this.openPause(); return; }
+    if (a === 'back' && !this.breath && !this.hum) { this.openPause(); return; }
     if (this.card) { if (a === 'act' && this.cardReady()) this.closeCard(); return; }
     if (this.breath) {
       // While breathing, act/Z are the hold input; Back leaves the exercise (Esc again pauses).
       if (a === 'back') this.stopBreath('Breathing stopped.');
       return;
     }
+    if (this.hum) {
+      // While humming, directions and 1-4 are the notes; Back leaves the round.
+      if (a === 'back') this.endHum(false, 'Humming stopped.');
+      else if (a in NOTE_DIRS) this.humPress(NOTE_DIRS[a]);
+      return;
+    }
     if (a === 'breathe') { this.startBreath(); return; }
-    if (a === 'act') { this.spots[this.focus].act(); return; }
-    this.moveFocus(a);
+    if (a === 'hum') { this.startHum(); return; }
+    if (a === 'act') {
+      if (this.tryDodge(this.focus, 'focus')) return;
+      this.dodgedLast = false;
+      this.spots[this.focus].act();
+      return;
+    }
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') this.moveFocus(a);
   }
 
   // ---------- simulation ----------
@@ -596,11 +799,17 @@ export class Room extends Phaser.Scene {
   simulate(dt) {
     if (this.meter >= 100) { this.blowUp(); return; } // an item penalty can fill it between frames
     if (this.breath) this.stepBreath(dt);
+    if (this.hum) this.stepHum(dt);
     if (this.meter >= 100) { this.blowUp(); return; }
+    if (this.temper > 0 && this.t - this.temperAt > TUNE.temperDecay) { this.temper -= 1; this.temperAt = this.t; }
+    if (this.upset() && this.t >= this.nextGrumble) {
+      this.nextGrumble = this.t + TUNE.grumbleEvery;
+      this.shakeScreen(220, 0.002 + 0.0012 * this.temper);
+    }
     const running = IRRITANTS.filter((k) => this.irritants[k]).length;
     let rate = running * TUNE.irritantRate + (this.wish ? TUNE.wishRate : 0);
     // While Thistle has turned away, or is breathing with you, it tunes the room out and settles on its own.
-    if (rate === 0 || this.space || this.breath) rate = -TUNE.calmRate;
+    if (rate === 0 || this.space || this.breath || this.hum) rate = -TUNE.calmRate;
     this.bump(rate * dt);
     if (this.meter >= 100) { this.blowUp(); return; }
 
@@ -613,8 +822,8 @@ export class Room extends Phaser.Scene {
 
     const drowsy = this.meter < TUNE.drowsyAt;
     // Breathing is a focused moment: new irritants and wants wait for it to finish.
-    const tick = this.breath ? 0 : drowsy ? dt * 0.5 : dt;
-    if (!this.breath && !this.wish && this.meter >= TUNE.spaceAt) {
+    const tick = this.breath || this.hum ? 0 : drowsy ? dt * 0.5 : dt;
+    if (!this.breath && !this.hum && !this.wish && this.meter >= TUNE.spaceAt) {
       this.spaceTimer -= dt;
       if (this.spaceTimer <= 0) { this.startSpace(); return; }
     }
@@ -641,7 +850,7 @@ export class Room extends Phaser.Scene {
         this.wishAge = 0;
       }
     }
-    if (this.meter <= TUNE.sleepAt && running === 0 && !this.wish && !this.breath) {
+    if (this.meter <= TUNE.sleepAt && running === 0 && !this.wish && !this.breath && !this.hum) {
       this.calmHold += dt;
       if (this.calmHold >= TUNE.sleepHold) this.fallAsleep();
     } else {
@@ -675,6 +884,9 @@ export class Room extends Phaser.Scene {
     this.drawIrritants();
     this.drawThistle();
     this.drawBreath();
+    this.drawHum();
+    this.drawSleepy();
+    this.drawDodges();
     this.drawButtons();
     this.drawHud();
     this.drawRing();
@@ -934,7 +1146,8 @@ export class Room extends Phaser.Scene {
     const on = !!b && this.phase === 'play';
     if (!on) { this.breathText.setVisible(false); if (this.art) drawBreathRingArt(this, 0, true, false); return; }
     const [x, y] = this.art ? [ART_THISTLE[0], ART_THISTLE[1] - 46] : [480, 405];
-    const k = this.breathK();
+    // During the lead-in the ring pulses gently so the player can find it before the first breath.
+    const k = b.stage === 'ready' ? (settings.reduced ? 0.1 : 0.1 + 0.08 * Math.sin(this.t * 4)) : this.breathK();
     const want = b.stage === 'in';
     const ok = b.stage === 'ready' || this.ctl.held() === want;
     if (!(this.art && drawBreathRingArt(this, k, ok, true))) {
@@ -942,7 +1155,7 @@ export class Room extends Phaser.Scene {
       g.lineStyle(3, 0xffffff, 0.35).strokeCircle(x, y, 128);
       g.lineStyle(7, ok ? 0x8ee6a0 : 0xffb86b, 0.95).strokeCircle(x, y, 58 + k * 70);
     }
-    const label = b.stage === 'ready' ? BREATH_MSG.ready : BREATH_MSG[b.stage];
+    const label = b.stage === 'ready' ? `${BREATH_MSG.ready}  ${Math.max(1, Math.ceil(b.left))}` : BREATH_MSG[b.stage];
     this.breathText.setVisible(true).setText(`${label}   (${Math.min(b.cycle + 1, TUNE.breathCycles)}/${TUNE.breathCycles})`).setPosition(x, y - 150);
   }
 
@@ -953,13 +1166,15 @@ export class Room extends Phaser.Scene {
     const pressed = { breathe: !!this.breath && this.ctl.held(), wait: this.t - this.waitPressAt < 0.18 };
     if (this.art && drawButtonsArt(this, pressed)) {
       // Art buttons carry icons; a small label above says what they do.
-      for (const s of this.spots.filter((x) => x.btn)) {
+      for (const s of this.spots.filter((x) => x.btn && !x.plain)) {
         let text = s.id === 'breathe' ? (this.breath ? 'Hold with the ring' : 'Breathe (Z)') : (this.space ? 'Wait it out' : '');
         this.btnText[s.id].setText(text);
       }
+      this.drawPill(this.spotById('hum'));
       return;
     }
     for (const s of this.spots.filter((x) => x.btn)) {
+      if (s.plain) { this.drawPill(s); continue; }
       let fill = 0xf3e6c8;
       let text = s.id === 'breathe' ? 'Breathe' : 'Wait';
       if (s.id === 'breathe' && this.breath) { fill = this.ctl.held() ? 0x8ee6a0 : 0xffe9a8; text = 'Hold'; }
@@ -969,6 +1184,71 @@ export class Room extends Phaser.Scene {
       g.lineStyle(3, 0x2e2238, 0.9).strokeRoundedRect(s.x - s.w / 2, s.y - s.h / 2, s.w, s.h, 18);
       this.btnText[s.id].setText(text);
     }
+  }
+
+  // The Hum button: a drawn pill (no art for it yet), shifted while it dodges.
+  drawPill(s) {
+    const g = this.btnG;
+    const x = s.x + this.hopOffset(s);
+    const ready = this.t >= this.humReadyAt;
+    const fill = this.hum ? 0xe8d4ff : ready ? 0xf3e6c8 : 0xcfc6b4;
+    g.fillStyle(0x1d1724, 0.55).fillRoundedRect(x - s.w / 2 + 3, s.y - s.h / 2 + 4, s.w, s.h, 18);
+    g.fillStyle(fill, 0.97).fillRoundedRect(x - s.w / 2, s.y - s.h / 2, s.w, s.h, 18);
+    g.lineStyle(3, 0x2e2238, 0.9).strokeRoundedRect(x - s.w / 2, s.y - s.h / 2, s.w, s.h, 18);
+    this.btnText[s.id].setText(this.hum ? 'Humming' : 'Hum (H)').setPosition(x, s.y);
+  }
+
+  // Humming Simon pads: Thistle lights them while humming, then you echo.
+  drawHum() {
+    const g = this.humG;
+    g.clear();
+    const h = this.phase === 'play' ? this.hum : null;
+    for (const p of this.notePads) { p.label.setVisible(!!h); p.zone.input.enabled = !!h && !this.paused && h.stage === 'echo'; }
+    if (!h) return;
+    this.notePads.forEach((p, n) => {
+      const lit = h.lit === n;
+      const r = lit ? 30 : 24;
+      g.fillStyle(0x1d1724, 0.5).fillCircle(p.x + 2, p.y + 3, r);
+      g.fillStyle(NOTE_COL[n], lit ? 1 : 0.5).fillCircle(p.x, p.y, r);
+      g.lineStyle(3, lit ? 0xffffff : 0x2e2238, 0.9).strokeCircle(p.x, p.y, r);
+    });
+    const msg = h.stage === 'listen' ? 'Listen to Thistle hum...' : `Your turn: hum it back  (${h.i}/${h.seq.length})`;
+    this.breathText.setVisible(true).setText(msg).setPosition(this.notePads[0].x, this.notePads[0].y - 56);
+  }
+
+  // A visible "getting sleepy" cue as Thistle nears sleep: a slow drifting z and a softer caption.
+  sleepy() {
+    return this.phase === 'play' && this.meter <= TUNE.drowsyAt && !this.space && !this.breath && !this.hum;
+  }
+
+  drawSleepy() {
+    const on = this.sleepy();
+    this.sleepyZ.setVisible(on);
+    if (!on) return;
+    const [x, y] = this.art ? [ART_THISTLE[0] + 34, ART_THISTLE[1] - 96] : [520, 330];
+    const near = 1 - Math.max(0, (this.meter - TUNE.sleepAt) / (TUNE.drowsyAt - TUNE.sleepAt));
+    const k = settings.reduced ? 0.5 : (this.t * 0.4) % 1;
+    this.sleepyZ.setPosition(x + k * 10, y - k * 24).setAlpha((0.45 + 0.55 * near) * (settings.reduced ? 1 : 1 - k * 0.6))
+;
+    const fs = 16 + Math.round(near * 10);
+    if (fs !== this.sleepyFs) { this.sleepyFs = fs; this.sleepyZ.setFontSize(fs); }
+  }
+
+  // Little whoosh marks where a control just dodged.
+  drawDodges() {
+    const g = this.dodgeG;
+    g.clear();
+    for (const s of this.spots) {
+      const off = this.hopOffset(s);
+      if (!off) continue;
+      g.lineStyle(3, 0xffffff, 0.8);
+      for (let i = -1; i <= 1; i++) g.lineBetween(s.x - Math.sign(off) * 10, s.y + i * 10, s.x - off * 0.6 - Math.sign(off) * 10, s.y + i * 10);
+      if (this.art && this.artObj.items) {
+        const idx = ITEMS.indexOf(s.id);
+        if (idx >= 0) this.artObj.items[idx].x = s.x + off;
+      }
+    }
+    if (this.art && this.artObj.items) ITEMS.forEach((id, idx) => { const s = this.spotById(id); if (!this.hopOffset(s)) this.artObj.items[idx].x = s.x; });
   }
 
   drawSteam(g, x, y, a, sleep, t) {
@@ -1013,9 +1293,10 @@ export class Room extends Phaser.Scene {
     let cap = '';
     if (this.phase === 'play') {
       if (this.space) cap = 'Thistle turned away. Give it space: wait it out.';
-      else if (this.breath) cap = '';
+      else if (this.breath || this.hum) cap = '';
       else if (this.wish) cap = TELLS[this.wish];
       else if (this.calmHold > 0) cap = "Thistle's eyes are getting heavy...";
+      else if (this.sleepy()) cap = 'Thistle is getting sleepy...';
     } else if (this.phase === 'sleep') cap = 'Snore...';
     this.caption.setText(cap).setVisible(!!cap);
     // In the art layout the toast sits under the caption, so a two-line caption pushes it down.
@@ -1037,6 +1318,10 @@ export class Room extends Phaser.Scene {
         art: !!scene.art, wishAge: scene.wishAge,
         breath: scene.breath ? { stage: scene.breath.stage, cycle: scene.breath.cycle, left: scene.breath.left } : null,
         space: scene.space ? { left: scene.space.left, impatient: scene.space.impatient } : null,
+        hum: scene.hum ? { stage: scene.hum.stage, seq: scene.hum.seq.slice(), i: scene.hum.i } : null,
+        humReadyIn: Math.max(0, scene.humReadyAt - scene.t), temper: scene.temper, upset: scene.upset(),
+        dodges: scene.dodgeCount, shakes: scene.shakeCount, sleepy: scene.sleepy(),
+        pauseMutter: scene.pauseMutter.text,
         held: scene.ctl.held(), thistleKey: scene.artObj ? scene.artObj.thistle.texture.key : null,
       }),
       setMeter: (v) => { scene.meter = v; },
@@ -1045,6 +1330,10 @@ export class Room extends Phaser.Scene {
       freeze: () => { scene.spawnTimer = 1e9; scene.wishTimer = 1e9; scene.spaceTimer = 1e9; },
       startSpace: () => scene.startSpace(),
       setSpaceTimer: (v) => { scene.spaceTimer = v; },
+      setTemper: (v) => { scene.temper = v; scene.temperAt = scene.t; },
+      setDodge: (p) => { scene.dodgeForce = p; scene.lastDodge = -99; scene.dodgedLast = false; },
+      startHum: () => scene.startHum(),
+      humPress: (n) => scene.humPress(n),
     };
   }
 }

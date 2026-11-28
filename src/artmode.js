@@ -12,6 +12,7 @@ export const ART_SPOTS = {
   toy: [816, 496, 60, 60],
   breathe: [96, 500, 128, 56],
   wait: [240, 500, 128, 56],
+  hum: [384, 500, 128, 56],
 };
 export const ART_THISTLE = [528, 476];
 const ITEM_KEY = { snack: 'itemSnack', blanket: 'itemBlanket', toy: 'itemToy' };
