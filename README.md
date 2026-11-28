@@ -13,12 +13,14 @@ python3 -m http.server 8000
 
 Any static file server works. Opening `index.html` straight from disk won't, because browsers block ES modules on `file://`.
 
-## How to play (M1)
+## How to play (M2)
 
-Thistle's anger meter sits at the top, and the room shows the mood too: the walls warm toward red and the furniture shakes once Thistle is bristling.
+Thistle's anger meter sits at the top (Calm, Grumpy from 30, Bristling from 60, Boiling from 85), and the room shows the mood too: the walls warm toward red and the furniture shakes once Thistle is bristling.
 
 - **Irritants:** a dripping faucet, a buzzing lamp, and a bright window. Each one running slowly raises the meter until you fix it (tighten the tap, fix the lamp, draw the curtain). New ones crop up during the day.
 - **Items:** a snack, a blanket, and a toy. Thistle shows what it wants with its posture and a small cue (a rumbling tummy, shivering, or bouncing with a sparkle), with a caption for the tell. The right item calms it a lot; the wrong one, or an item it didn't ask for, makes it grumpier.
+- **Breathe with Thistle:** press Breathe (or Z) for three slow breaths. A ring on Thistle's chest grows and shrinks; hold while it grows and let go while it shrinks. Each breath in step calms Thistle. Mashing the button or fighting the rhythm makes it grumpier. New irritants and wants wait while you breathe, and Back stops the exercise.
+- **Give it space:** now and then a grumpy Thistle turns its back, with a small "..." tell and a countdown ring above it. Leave it be until it turns around and it comes back calmer. Fixing, offering, or breathing during that moment is impatience and raises the meter. The meter only falls while Thistle has its space, nothing new starts, and the Wait button is always safe to press.
 - **Sleep:** once the meter is below the white line and nothing is bugging Thistle for a few seconds, it falls asleep. That's a calm day, and the next morning starts.
 - **Blow-up:** if the meter fills, Thistle lets off steam for a moment and a fresh morning begins. There is no game over, and your calm-day count is kept.
 
@@ -28,12 +30,18 @@ Thistle's anger meter sits at the top, and the room shows the mood too: the wall
 | --- | --- | --- | --- | --- |
 | Choose something | Click it, or move the focus ring with arrows / WASD | Tap it | D-pad or left stick | D-pad |
 | Fix / offer / confirm | Click, Enter, or Space | Tap | A | Select |
+| Breathe (start) | Z, or the Breathe button | Tap Breathe | Focus Breathe, then A | Focus Breathe, then Select |
+| Breathe (hold in time) | Hold Z, Space, Enter, or the mouse button | Hold a finger anywhere | Hold A | Hold Select |
+| Wait during "needs space" | Do nothing, or the Wait button | Tap Wait | Focus Wait, then A | Focus Wait, then Select |
+| Stop breathing | Esc or Backspace | | B | Back |
 | Pause and settings | Esc or Backspace, or the gear | Tap the gear | B or Start | Back (or Menu, Play/Pause) |
 | Mute | M, or the speaker icon | Tap the speaker | | |
 
 The pause menu has a **Reduced shake and flash** setting. It stops the furniture and screen shake, the lamp flicker and the blow-up flash, and softens the window glare. It starts on when your system asks for reduced motion, it can be changed from any screen (including the title card), and it and the mute choice are saved in `localStorage`.
 
 ## Status
+
+M2 adds breathing, giving Thistle space, an easier day-to-day ramp (later days start calmer, at most two irritants at once before day 4, and no new irritant right after you act), the Breathe and Wait buttons, and Art Dev's M2 art (breathing poses, breath ring, turned-away pose and tell, floor buttons). Each M2 sprite is optional, so an older manifest still runs with drawn stand-ins.
 
 M1: one room, Thistle, the meter, room mood, three irritants, three items, sleep, blow-up, settings. The room and Thistle use Art Dev's M1 pixel art from `assets/` (listed in `assets/manifest.json`, notes in `assets/ART.md`); if that folder is missing the game falls back to shapes drawn in code. Sounds are still synth placeholders until Audio Dev's files land. If Thistle's want goes unmet for about six seconds, a thought bubble shows the wanted item as a hint, so the posture tell stays the main clue.
 

@@ -1,4 +1,4 @@
-// Art Dev's M1 sprites (assets/manifest.json, art space 480x270 shown at 2x).
+// Art Dev's M1 and M2 sprites (assets/manifest.json, art space 480x270 shown at 2x).
 // The room falls back to the shapes drawn in code when the manifest is missing.
 const S = 2;
 
@@ -10,6 +10,8 @@ export const ART_SPOTS = {
   snack: [656, 496, 60, 60],
   blanket: [736, 496, 60, 60],
   toy: [816, 496, 60, 60],
+  breathe: [96, 500, 128, 56],
+  wait: [240, 500, 128, 56],
 };
 export const ART_THISTLE = [528, 476];
 const ITEM_KEY = { snack: 'itemSnack', blanket: 'itemBlanket', toy: 'itemToy' };
@@ -66,6 +68,22 @@ export function buildArt(scene) {
   const [fx, fy, fw, fh] = m.sprites.meterFrame.fillRect;
   a.fill = { x: a.meterX + fx * MS, y: a.meterY + fy * MS, w: fw * MS, h: fh * MS, srcW: fw };
   a.meterFill = scene.add.image(a.fill.x, a.fill.y, 'meterFill').setOrigin(0).setScale(MS).setDepth(19);
+  // M2: breathing poses, the breath ring on Thistle's chest, the "needs space" tell and the floor buttons.
+  // Each is optional, so an older manifest still runs with the drawn fallbacks.
+  const has = (k) => scene.textures.exists(k) && m.sprites[k];
+  a.breathPoses = has('thistleInhale') && has('thistleExhale');
+  if (has('thistleAway')) a.awayKey = 'thistleAway';
+  if (has('breathRing')) a.breathRing = scene.add.sprite(tx, ty - 17 * S, 'breathRing', 0).setScale(S).setDepth(7).setVisible(false);
+  if (has('tellSpace')) {
+    const [ox, oy] = m.sprites.tellSpace.tellOffset || [0, -50];
+    a.tell = scene.add.image(tx + ox * S, ty + oy * S, 'tellSpace').setOrigin(12 / 24, 23 / 24).setScale(S).setDepth(8).setVisible(false);
+  }
+  if (has('btnBreath') && has('btnWait')) {
+    a.btn = {
+      breathe: scene.add.sprite(...at('btnBreath'), 'btnBreath', 0).setOrigin(0).setScale(S).setDepth(24),
+      wait: scene.add.sprite(...at('btnWait'), 'btnWait', 0).setOrigin(0).setScale(S).setDepth(24),
+    };
+  }
   a.ring = scene.add.nineslice(0, 0, 'focusRing', 0, 48, 48, 14, 14, 14, 14).setDepth(40).setScale(S);
   scene.artObj = a;
 }
@@ -95,11 +113,29 @@ export function drawThistleArt(scene, p) {
   if (p.sleep) key = 'thistleAsleep';
   else if (p.mood === 'frown') key = 'thistleFrown';
   else if (p.mood === 'happy') key = 'thistleCalm';
-  else if (p.blow || scene.meter >= 65) key = 'thistleAngry';
+  // Same bands as the meter text: Calm, then bristling prickles, then angry only when Boiling.
+  else if (p.blow || scene.meter >= 85) key = 'thistleAngry';
   else if (scene.meter >= 30) key = 'thistleBristle';
-  look(a.thistle, key, !scene.paused);
+  let chest = p.chest || 0;
+  // Breathing: the inhale strip runs with the growing ring and the exhale strip with the shrinking one.
+  if (p.breathStage && a.breathPoses && !p.sleep && !p.blow) {
+    const f = (k) => Math.min(5, Math.floor(k * 6));
+    if (p.breathStage === 'in') look(a.thistle, 'thistleInhale', false, f(chest));
+    else if (p.breathStage === 'out') look(a.thistle, 'thistleExhale', false, f(1 - chest));
+    else look(a.thistle, 'thistleInhale', false, 0);
+    chest = 0;
+  } else if (p.away && a.awayKey) {
+    look(a.thistle, a.awayKey, !scene.paused && !scene.reducedNow());
+  } else {
+    look(a.thistle, key, !scene.paused);
+  }
   a.thistle.setPosition(p.x, p.y).setAngle(p.lean ? 7 : 0);
-  if (p.wish === 'blanket') a.thistle.setTint(0xb8ccff);
+  // Without the breathing poses the chest swells with the ring; without the away pose Thistle flips and greys.
+  a.thistle.setScale(S * (1 + chest * 0.08), S * (1 + chest * 0.12));
+  const flipAway = !!p.away && !a.awayKey;
+  a.thistle.setFlipX(flipAway);
+  if (flipAway) a.thistle.setTint(0xb8b0c4);
+  else if (p.wish === 'blanket') a.thistle.setTint(0xb8ccff);
   else a.thistle.clearTint();
   // After a while, a thought bubble spells out the want for anyone who missed the posture tell.
   const showBubble = !!p.wish && scene.wishAge >= scene.tune.hintAfter;
@@ -124,4 +160,25 @@ export function drawRingArt(scene, s, visible) {
   const pad = scene.reducedNow() ? 6 : 6 + Math.sin(scene.t * 6) * 2;
   a.ring.setPosition(s.x, s.y);
   a.ring.setSize(Math.max(28, (s.w + pad * 2) / S), Math.max(28, (s.h + pad * 2) / S));
+}
+
+// Breath ring sprite: frame grows with k (0..1); orange tint when the hold is out of step.
+// Returns false when the manifest has no ring, so the room draws its own.
+export function drawBreathRingArt(scene, k, ok, visible) {
+  const r = scene.artObj && scene.artObj.breathRing;
+  if (!r) return false;
+  r.setVisible(visible);
+  if (visible) {
+    r.setFrame(Math.min(7, Math.floor(k * 8)));
+    if (ok) r.clearTint(); else r.setTint(0xffb86b);
+  }
+  return true;
+}
+
+// The floor buttons: frame 1 is the pressed look.
+export function drawButtonsArt(scene, pressed) {
+  const b = scene.artObj && scene.artObj.btn;
+  if (!b) return false;
+  for (const id of ['breathe', 'wait']) b[id].setFrame(pressed[id] ? 1 : 0);
+  return true;
 }

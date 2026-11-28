@@ -1,4 +1,4 @@
-// Tiny WebAudio synth for M1 placeholder sounds. Audio Dev's real cues replace these later.
+// Tiny WebAudio synth for placeholder sounds. Audio Dev's real cues replace these later.
 import { settings, saveSettings } from './settings.js';
 
 const VOL = 0.5;
@@ -51,6 +51,10 @@ export const sfx = {
   irritant: () => tone(340, 0.18, { type: 'triangle', to: 300, vol: 0.08 }),
   blowup: () => { tone(90, 0.9, { type: 'sawtooth', to: 40, vol: 0.22 }); tone(300, 0.6, { type: 'square', to: 80, vol: 0.06 }); },
   snore: () => tone(110, 1.1, { type: 'triangle', to: 80, vol: 0.12 }),
+  breathIn: () => tone(262, 1.6, { to: 330, vol: 0.05 }),
+  breathOut: () => tone(330, 1.6, { to: 247, vol: 0.05 }),
+  breathGood: () => [392, 494].forEach((f, i) => tone(f, 0.3, { delay: i * 0.12, vol: 0.1 })),
+  away: () => tone(294, 0.5, { type: 'triangle', to: 247, vol: 0.07 }),
   morning: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.3, { delay: i * 0.12, vol: 0.1 })),
 };
 
