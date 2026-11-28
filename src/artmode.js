@@ -1,4 +1,4 @@
-// Art Dev's M1 and M2 sprites (assets/manifest.json, art space 480x270 shown at 2x).
+// Art Dev's M1, M2 and M3 sprites (assets/manifest.json, art space 480x270 shown at 2x).
 // The room falls back to the shapes drawn in code when the manifest is missing.
 const S = 2;
 
@@ -85,6 +85,19 @@ export function buildArt(scene) {
       wait: scene.add.sprite(...at('btnWait'), 'btnWait', 0).setOrigin(0).setScale(S).setDepth(24),
     };
   }
+  // M3: hum notes on the wainscot, humming and sleepy Thistle, grumpy floor buttons, the Get Ready strip.
+  if (has('humNotes')) {
+    const pos = m.sprites.humNotes.positions || [[212, 138], [248, 138], [284, 138], [320, 138]];
+    a.notes = pos.map(([x, y], n) => scene.add.sprite((x + 16) * S, (y + 16) * S, 'humNotes', 2 * n).setScale(S).setDepth(8).setVisible(false));
+  }
+  if (has('thistleHum')) a.humKey = 'thistleHum';
+  if (has('thistleSleepy')) a.sleepyKey = 'thistleSleepy';
+  a.grumpyBtns = has('btnBreathGrumpy') && has('btnWaitGrumpy');
+  if (has('getReady')) {
+    const [gx, gy] = m.sprites.getReady.pos;
+    a.getReady = scene.add.sprite(gx * S, gy * S, 'getReady', 0).setOrigin(100 / 200, 28 / 56).setScale(S).setDepth(23).setVisible(false);
+  }
+  a.menu = has('menuPanel') && has('menuPanelGrumpy') && has('menuBtn') && has('menuBtnGrumpy');
   a.ring = scene.add.nineslice(0, 0, 'focusRing', 0, 48, 48, 14, 14, 14, 14).setDepth(40).setScale(S);
   scene.artObj = a;
 }
@@ -125,6 +138,10 @@ export function drawThistleArt(scene, p) {
     else if (p.breathStage === 'out') look(a.thistle, 'thistleExhale', false, f(1 - chest));
     else look(a.thistle, 'thistleInhale', false, 0);
     chest = 0;
+  } else if (p.humming && a.humKey && !p.sleep && !p.blow) {
+    look(a.thistle, a.humKey, !scene.paused && !scene.reducedNow(), 0);
+  } else if (p.sleepy && a.sleepyKey && !p.wish && !p.mood) {
+    look(a.thistle, a.sleepyKey, !scene.paused && !scene.reducedNow(), 0);
   } else if (p.away && a.awayKey) {
     look(a.thistle, a.awayKey, !scene.paused && !scene.reducedNow());
   } else {
@@ -176,10 +193,52 @@ export function drawBreathRingArt(scene, k, ok, visible) {
   return true;
 }
 
-// The floor buttons: frame 1 is the pressed look.
-export function drawButtonsArt(scene, pressed) {
-  const b = scene.artObj && scene.artObj.btn;
+// The floor buttons: frame 1 is the pressed look; the grumpy set shows while the room is upset.
+export function drawButtonsArt(scene, pressed, grumpy) {
+  const a = scene.artObj;
+  const b = a && a.btn;
   if (!b) return false;
-  for (const id of ['breathe', 'wait']) b[id].setFrame(pressed[id] ? 1 : 0);
+  const g = grumpy && a.grumpyBtns;
+  const key = { breathe: g ? 'btnBreathGrumpy' : 'btnBreath', wait: g ? 'btnWaitGrumpy' : 'btnWait' };
+  for (const id of ['breathe', 'wait']) {
+    const f = pressed[id] ? 1 : 0;
+    if (b[id].texture.key !== key[id]) b[id].setTexture(key[id], f);
+    else b[id].setFrame(f);
+  }
   return true;
 }
+
+// Hum note sprites: frame 2n idle, 2n+1 lit. Returns false when there are none, so the room draws pads.
+export function drawNotesArt(scene, on, lit) {
+  const notes = scene.artObj && scene.artObj.notes;
+  if (!notes) return false;
+  notes.forEach((spr, n) => spr.setVisible(on).setFrame(2 * n + (on && lit === n ? 1 : 0)));
+  return true;
+}
+
+// Get Ready strip: frame 0 before the count, then 3, 2, 1. Returns false without the art.
+export function drawGetReadyArt(scene, left, visible) {
+  const r = scene.artObj && scene.artObj.getReady;
+  if (!r) return false;
+  r.setVisible(visible);
+  if (visible) r.setFrame(left > 3 ? 0 : Math.max(1, Math.min(3, 4 - Math.ceil(left))));
+  return true;
+}
+
+// Nine-slice menu panel (normal and grumpy), sized in game px; null without the art.
+export function menuPanelArt(scene, w, h) {
+  const a = scene.artObj;
+  if (!a || !a.menu) return null;
+  const mk = (k) => scene.add.nineslice(W2, H2, k, 0, w / S, h / S, 16, 16, 16, 16).setScale(S);
+  return { normal: mk('menuPanel'), grumpy: mk('menuPanelGrumpy').setVisible(false) };
+}
+
+// Nine-slice menu row buttons: idle and focused, normal and grumpy.
+export function menuBtnArt(scene, x, y, w, h) {
+  const a = scene.artObj;
+  if (!a || !a.menu) return null;
+  const mk = (k, f) => scene.add.nineslice(x, y, k, f, w / S, h / S, 8, 8, 6, 6).setScale(S).setVisible(false);
+  return { idle: mk('menuBtn', 0), focus: mk('menuBtn', 1), gIdle: mk('menuBtnGrumpy', 0), gFocus: mk('menuBtnGrumpy', 1) };
+}
+const W2 = 480;
+const H2 = 270;

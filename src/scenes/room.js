@@ -2,7 +2,7 @@
 import { settings, progress, saveSettings, saveProgress } from '../settings.js';
 import { sfx, setBuzz, toggleMute, audioState } from '../sfx.js';
 import { Controls } from '../controls.js';
-import { loadArt, buildArt, drawRoomArt, drawThistleArt, drawMeterArt, drawRingArt, drawBreathRingArt, drawButtonsArt, ART_SPOTS, ART_THISTLE } from '../artmode.js';
+import { loadArt, buildArt, drawRoomArt, drawThistleArt, drawMeterArt, drawRingArt, drawBreathRingArt, drawButtonsArt, drawNotesArt, drawGetReadyArt, menuPanelArt, menuBtnArt, ART_SPOTS, ART_THISTLE } from '../artmode.js';
 
 const W = 960;
 const H = 540;
@@ -230,13 +230,17 @@ export class Room extends Phaser.Scene {
   // Four colored note pads around Thistle's head for Humming Simon; tappable while a round is on.
   buildNotes() {
     const [cx, cy] = this.art ? [ART_THISTLE[0], 300] : [480, 280];
+    // With Art Dev's notes, the pads sit in a row on the wainscot; otherwise a drawn diamond around Thistle.
+    const row = this.art && this.artObj.notes;
     this.notePads = NOTE_POS.map(([dx, dy], n) => {
-      const x = cx + dx;
-      const y = cy + dy;
+      const x = row ? row[n].x : cx + dx;
+      const y = row ? row[n].y : cy + dy;
       const zone = this.add.zone(x, y, 64, 64).setInteractive({ useHandCursor: true }).setDepth(36);
       zone.input.enabled = false;
       zone.on('pointerdown', () => { if (!this.paused && this.hum) this.humPress(n); });
-      const label = this.add.text(x, y, NOTE_KEY[n], { fontFamily: FONT, fontSize: '14px', color: '#2e2238', fontStyle: 'bold' }).setOrigin(0.5).setDepth(9).setVisible(false);
+      const label = row
+        ? this.add.text(x, y + 42, NOTE_KEY[n], { fontFamily: FONT, fontSize: '14px', color: '#ffffff', fontStyle: 'bold', stroke: '#2a1a22', strokeThickness: 4 }).setOrigin(0.5).setDepth(9).setVisible(false)
+        : this.add.text(x, y, NOTE_KEY[n], { fontFamily: FONT, fontSize: '14px', color: '#2e2238', fontStyle: 'bold' }).setOrigin(0.5).setDepth(9).setVisible(false);
       return { x, y, zone, label };
     });
   }
@@ -679,7 +683,14 @@ export class Room extends Phaser.Scene {
     this.hideCard();
     const c = this.add.container(0, 0).setDepth(100);
     c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x120c18, 0.72));
-    c.add(this.add.rectangle(W / 2, H / 2, 640, 280, 0x2e2238, 0.96).setStrokeStyle(4, 0xffe36e));
+    const panel = this.art ? menuPanelArt(this, 640, 280) : null;
+    if (panel) {
+      // The blow-up card uses the grumpy panel; the others the calm one.
+      const grumpy = this.phase === 'blowup';
+      panel.normal.setVisible(!grumpy);
+      panel.grumpy.setVisible(grumpy);
+      c.add([panel.normal, panel.grumpy]);
+    } else c.add(this.add.rectangle(W / 2, H / 2, 640, 280, 0x2e2238, 0.96).setStrokeStyle(4, 0xffe36e));
     c.add(this.add.text(W / 2, H / 2 - 90, title, { fontFamily: FONT, fontSize: '40px', color: '#ffe36e', fontStyle: 'bold' }).setOrigin(0.5));
     c.add(this.add.text(W / 2, H / 2 - 10, body, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', wordWrap: { width: 580 }, lineSpacing: 6 }).setOrigin(0.5));
     c.add(this.add.text(W / 2, H / 2 + 100, prompt, { fontFamily: FONT, fontSize: '17px', color: '#c9b8d8', align: 'center', lineSpacing: 4 }).setOrigin(0.5));
@@ -700,7 +711,9 @@ export class Room extends Phaser.Scene {
   buildPause() {
     const c = this.add.container(0, 0).setDepth(110).setVisible(false);
     c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x120c18, 0.75).setInteractive());
-    c.add(this.add.rectangle(W / 2, H / 2, 520, 300, 0x2e2238, 0.97).setStrokeStyle(4, 0xffe36e));
+    this.pausePanel = this.art ? menuPanelArt(this, 520, 300) : null;
+    if (this.pausePanel) c.add([this.pausePanel.normal, this.pausePanel.grumpy]);
+    else c.add(this.add.rectangle(W / 2, H / 2, 520, 300, 0x2e2238, 0.97).setStrokeStyle(4, 0xffe36e));
     c.add(this.add.text(W / 2, H / 2 - 110, 'Paused', { fontFamily: FONT, fontSize: '34px', color: '#ffe36e', fontStyle: 'bold' }).setOrigin(0.5));
     this.pauseMutter = this.add.text(W / 2, H / 2 - 76, '', { fontFamily: FONT, fontSize: '16px', color: '#ffb8a8', fontStyle: 'italic' }).setOrigin(0.5);
     c.add(this.pauseMutter);
@@ -710,6 +723,8 @@ export class Room extends Phaser.Scene {
       { text: () => `Sound: ${settings.muted ? 'Off' : 'On'}  (M)`, act: () => toggleMute() },
     ];
     this.pauseRows.forEach((r, i) => {
+      r.btn = this.art ? menuBtnArt(this, W / 2, H / 2 - 40 + i * 54, 440, 40) : null;
+      if (r.btn) c.add([r.btn.idle, r.btn.focus, r.btn.gIdle, r.btn.gFocus]);
       r.obj = this.add.text(W / 2, H / 2 - 40 + i * 54, '', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', padding: { x: 14, y: 6 } })
         .setOrigin(0.5).setInteractive({ useHandCursor: true });
       r.obj.on('pointerover', () => { this.pauseFocus = i; });
@@ -727,7 +742,9 @@ export class Room extends Phaser.Scene {
     this.paused = true;
     this.pauseFocus = 0;
     // An upset room mutters a mild line on the menu too (text only; it never moves the menu).
-    this.pauseMutter.setText(this.upset() || this.temper > 0 ? Phaser.Utils.Array.GetRandom(MENU_LINES) : '');
+    this.pauseGrumpy = this.upset() || this.temper > 0;
+    this.pauseMutter.setText(this.pauseGrumpy ? Phaser.Utils.Array.GetRandom(MENU_LINES) : '');
+    if (this.pausePanel) { this.pausePanel.normal.setVisible(!this.pauseGrumpy); this.pausePanel.grumpy.setVisible(this.pauseGrumpy); }
     this.drawPause();
     this.pauseBox.setVisible(true);
     for (const p of this.notePads) p.zone.input.enabled = false;
@@ -745,6 +762,16 @@ export class Room extends Phaser.Scene {
   drawPause() {
     this.pauseRows.forEach((r, i) => {
       r.obj.setText(r.text());
+      const f = i === this.pauseFocus;
+      if (r.btn) {
+        // Art rows: the nine-slice button carries the highlight (grumpy set when the room is upset).
+        const g = !!this.pauseGrumpy;
+        r.btn.idle.setVisible(!g && !f); r.btn.focus.setVisible(!g && f);
+        r.btn.gIdle.setVisible(g && !f); r.btn.gFocus.setVisible(g && f);
+        r.obj.setBackgroundColor('#00000000');
+        r.obj.setColor(f && !g ? '#2e2238' : '#ffffff');
+        return;
+      }
       r.obj.setBackgroundColor(i === this.pauseFocus ? '#ffe36e' : '#00000000');
       r.obj.setColor(i === this.pauseFocus ? '#2e2238' : '#ffffff');
     });
@@ -1010,7 +1037,8 @@ export class Room extends Phaser.Scene {
     const chest = this.breath ? this.breathK() : 0;
     if (this.art) {
       const breathStage = this.breath && this.phase === 'play' ? this.breath.stage : null;
-      drawThistleArt(this, { x: x + lean, y, lean, sleep, blow, mood, wish, away, chest, breathStage });
+      const humming = !!this.hum && this.hum.stage === 'listen' && this.phase === 'play';
+      drawThistleArt(this, { x: x + lean, y, lean, sleep, blow, mood, wish, away, chest, breathStage, humming, sleepy: this.sleepy() });
       this.drawCues(g, x + lean, y - 46, wish, reduced, t);
       const tell = this.artObj.tell;
       if (tell) tell.setVisible(away);
@@ -1144,6 +1172,7 @@ export class Room extends Phaser.Scene {
     g.clear();
     const b = this.breath;
     const on = !!b && this.phase === 'play';
+    if (this.art) drawGetReadyArt(this, on ? b.left : 0, on && b.stage === 'ready');
     if (!on) { this.breathText.setVisible(false); if (this.art) drawBreathRingArt(this, 0, true, false); return; }
     const [x, y] = this.art ? [ART_THISTLE[0], ART_THISTLE[1] - 46] : [480, 405];
     // During the lead-in the ring pulses gently so the player can find it before the first breath.
@@ -1164,7 +1193,7 @@ export class Room extends Phaser.Scene {
     const g = this.btnG;
     g.clear();
     const pressed = { breathe: !!this.breath && this.ctl.held(), wait: this.t - this.waitPressAt < 0.18 };
-    if (this.art && drawButtonsArt(this, pressed)) {
+    if (this.art && drawButtonsArt(this, pressed, this.phase === 'play' && this.upset())) {
       // Art buttons carry icons; a small label above says what they do.
       for (const s of this.spots.filter((x) => x.btn && !x.plain)) {
         let text = s.id === 'breathe' ? (this.breath ? 'Hold with the ring' : 'Breathe (Z)') : (this.space ? 'Wait it out' : '');
@@ -1204,8 +1233,9 @@ export class Room extends Phaser.Scene {
     g.clear();
     const h = this.phase === 'play' ? this.hum : null;
     for (const p of this.notePads) { p.label.setVisible(!!h); p.zone.input.enabled = !!h && !this.paused && h.stage === 'echo'; }
+    const artNotes = this.art && drawNotesArt(this, !!h, h ? h.lit : -1);
     if (!h) return;
-    this.notePads.forEach((p, n) => {
+    if (!artNotes) this.notePads.forEach((p, n) => {
       const lit = h.lit === n;
       const r = lit ? 30 : 24;
       g.fillStyle(0x1d1724, 0.5).fillCircle(p.x + 2, p.y + 3, r);
@@ -1213,7 +1243,9 @@ export class Room extends Phaser.Scene {
       g.lineStyle(3, lit ? 0xffffff : 0x2e2238, 0.9).strokeCircle(p.x, p.y, r);
     });
     const msg = h.stage === 'listen' ? 'Listen to Thistle hum...' : `Your turn: hum it back  (${h.i}/${h.seq.length})`;
-    this.breathText.setVisible(true).setText(msg).setPosition(this.notePads[0].x, this.notePads[0].y - 56);
+    const mx = this.notePads.reduce((t, p) => t + p.x, 0) / this.notePads.length;
+    const my = Math.min(...this.notePads.map((p) => p.y));
+    this.breathText.setVisible(true).setText(msg).setPosition(artNotes ? mx : this.notePads[0].x, my - (artNotes ? 46 : 56));
   }
 
   // A visible "getting sleepy" cue as Thistle nears sleep: a slow drifting z and a softer caption.
@@ -1323,6 +1355,13 @@ export class Room extends Phaser.Scene {
         dodges: scene.dodgeCount, shakes: scene.shakeCount, sleepy: scene.sleepy(),
         pauseMutter: scene.pauseMutter.text,
         held: scene.ctl.held(), thistleKey: scene.artObj ? scene.artObj.thistle.texture.key : null,
+        artM3: scene.artObj ? {
+          notes: scene.artObj.notes ? scene.artObj.notes.map((n) => ({ v: n.visible, f: n.frame.name, x: n.x, y: n.y })) : null,
+          getReady: scene.artObj.getReady ? { v: scene.artObj.getReady.visible, f: scene.artObj.getReady.frame.name } : null,
+          btnBreath: scene.artObj.btn ? scene.artObj.btn.breathe.texture.key : null,
+          pauseGrumpy: scene.pausePanel ? scene.pausePanel.grumpy.visible : null,
+          menuArt: !!scene.pausePanel,
+        } : null,
       }),
       setMeter: (v) => { scene.meter = v; },
       setWish: (w) => { scene.wish = w; },

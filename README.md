@@ -46,7 +46,7 @@ The pause menu has a **Reduced shake and flash** setting. It stops the furniture
 
 ## Status
 
-M3 adds Humming Simon, the room's own temper (shake, dodging buttons, mild menu lines, all off with reduced motion), a getting-sleepy cue, a Get ready lead-in for breathing, free missed breaths and not-yet offers, and day 1 tuning so a careful player gets Thistle to sleep in about 1.5 to 3 minutes. The hum pads and Hum button are drawn stand-ins until Art Dev's M3 art lands, and the notes are synth placeholders.
+M3 adds Humming Simon, the room's own temper (shake, dodging buttons, mild menu lines, all off with reduced motion), a getting-sleepy cue, a Get ready lead-in for breathing, free missed breaths and not-yet offers, and day 1 tuning so a careful player gets Thistle to sleep in about 1.5 to 3 minutes. It uses Art Dev's M3 art: four note glyphs on the wainscot, humming and sleepy Thistle poses, a Get Ready countdown strip, grumpy Breath and Wait buttons, and nine-slice card and pause panels with grumpy variants when the room is upset. The Hum button is still a drawn pill, and the hum notes are synth placeholders. Each M3 sprite is optional, so an older manifest still runs with drawn stand-ins.
 
 M2.1 is a cozy-pacing pass. Pending irritants and wants raise the meter much more slowly, new ones crop up far less often, breathing pauses them, the needs-space tell has a short grace, and a wrong item only adds about 5. A careful player gets Thistle to sleep in about 2 to 4 minutes, and the meter only boils over when things are left alone for a couple of minutes. Reloading mid-day still starts that day over from its morning meter.
 
