@@ -88,9 +88,9 @@ export class Room extends Phaser.Scene {
     this.ringLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', backgroundColor: '#1d1724dd', padding: { x: 6, y: 3 } }).setOrigin(0.5, 0).setDepth(41);
     if (this.art) {
       // Art layout: meter top-left, text under it, so nothing covers the window.
-      this.meterText.setPosition(24, 64).setFontSize(16);
-      this.caption.setOrigin(0, 0.5).setPosition(24, 108);
-      this.toastText.setOrigin(0, 0.5).setPosition(24, 146);
+      this.meterText.setPosition(24, 64).setFontSize(16).setWordWrapWidth(400);
+      this.caption.setOrigin(0, 0.5).setPosition(24, 108).setWordWrapWidth(400);
+      this.toastText.setOrigin(0, 0.5).setPosition(24, 146).setWordWrapWidth(400);
       this.zzz.setVisible(false);
     }
     this.muteText = this.add.text(882, 62, '', { fontFamily: FONT, fontSize: '22px' }).setOrigin(0.5).setDepth(21);
@@ -442,7 +442,9 @@ export class Room extends Phaser.Scene {
     // Wall tint follows the meter.
     const wall = mix(0xe9dcbc, 0xc9574f, m * 0.85);
     this.bg.clear();
-    if (!this.art) this.bg.fillStyle(wall).fillRect(0, 0, W, 380);
+    // In art mode the room image shakes with the furniture; this dark fill hides the edge it uncovers.
+    if (this.art) this.bg.fillStyle(0x5a3428).fillRect(0, 0, W, H);
+    else this.bg.fillStyle(wall).fillRect(0, 0, W, 380);
     if (!this.art) {
       this.bg.fillStyle(mix(wall, 0x000000, 0.12)).fillRect(0, 0, W, 16);
       this.bg.fillStyle(0x7a5a43).fillRect(0, 380, W, 160);
@@ -513,7 +515,7 @@ export class Room extends Phaser.Scene {
     gl.clear();
     const live = this.phase === 'play' || this.phase === 'blowup';
     if (this.art) {
-      drawRoomArt(this, live);
+      drawRoomArt(this, live && !this.paused);
       if (this.irritants.window) {
         const a = reduced ? 0.08 : 0.1 + (live ? Math.sin(t * 3) * 0.04 : 0);
         gl.fillStyle(0xfff6a0, a);

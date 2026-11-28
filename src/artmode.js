@@ -62,10 +62,10 @@ export function buildArt(scene) {
   const MS = 3;
   a.meterX = 20;
   a.meterY = 12;
-  a.meterFrame = scene.add.image(a.meterX, a.meterY, 'meterFrame').setOrigin(0).setScale(MS).setDepth(20);
+  a.meterFrame = scene.add.image(a.meterX, a.meterY, 'meterFrame').setOrigin(0).setScale(MS).setDepth(18);
   const [fx, fy, fw, fh] = m.sprites.meterFrame.fillRect;
   a.fill = { x: a.meterX + fx * MS, y: a.meterY + fy * MS, w: fw * MS, h: fh * MS, srcW: fw };
-  a.meterFill = scene.add.image(a.fill.x, a.fill.y, 'meterFill').setOrigin(0).setScale(MS).setDepth(21);
+  a.meterFill = scene.add.image(a.fill.x, a.fill.y, 'meterFill').setOrigin(0).setScale(MS).setDepth(19);
   a.ring = scene.add.nineslice(0, 0, 'focusRing', 0, 48, 48, 14, 14, 14, 14).setDepth(40).setScale(S);
   scene.artObj = a;
 }
@@ -95,7 +95,7 @@ export function drawThistleArt(scene, p) {
   else if (p.mood === 'happy') key = 'thistleCalm';
   else if (p.blow || scene.meter >= 65) key = 'thistleAngry';
   else if (scene.meter >= 30) key = 'thistleBristle';
-  look(a.thistle, key, true);
+  look(a.thistle, key, !scene.paused);
   a.thistle.setPosition(p.x, p.y).setAngle(p.lean ? 7 : 0);
   if (p.wish === 'blanket') a.thistle.setTint(0xb8ccff);
   else a.thistle.clearTint();
