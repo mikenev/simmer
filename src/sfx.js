@@ -15,7 +15,7 @@ export function unlockAudio() {
     master.gain.value = settings.muted ? 0 : VOL;
     master.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
 export function toggleMute() {
@@ -69,6 +69,8 @@ export function setBuzz(on) {
     buzz = { o, g };
   } else if (!on && buzz) {
     buzz.o.stop();
+    buzz.o.disconnect();
+    buzz.g.disconnect();
     buzz = null;
   }
 }
@@ -76,3 +78,6 @@ export function setBuzz(on) {
 export function audioState() {
   return { ctx: ctx ? ctx.state : 'none', muted: settings.muted, buzz: !!buzz };
 }
+
+// Don't leave the lamp hum running in a hidden tab (the game loop stops updating there).
+document.addEventListener('visibilitychange', () => { if (document.hidden) setBuzz(false); });

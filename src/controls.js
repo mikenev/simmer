@@ -1,3 +1,5 @@
+import { unlockAudio } from './sfx.js';
+
 // Turns keyboard, Fire TV remote and gamepad input into a queue of actions:
 // 'up' 'down' 'left' 'right' 'act' 'back' 'mute'. Mouse and touch go through Phaser hotspots instead.
 const CODES = {
@@ -6,12 +8,17 @@ const CODES = {
   Enter: 'act', NumpadEnter: 'act', Space: 'act',
   Escape: 'back', Backspace: 'back', KeyM: 'mute',
 };
-// Fire TV / Android keyCodes: 4 Back, 23 D-pad center (Select), 82 Menu, 179 Play/Pause.
+// Fire TV / Android remotes. Some report a DOM code, some only a keyCode or a key name.
+// keyCodes are only trusted when the browser gives no usable code, so a plain R (keyCode 82) is not "Menu".
+const KEYNAMES = { GoBack: 'back', BrowserBack: 'back', Select: 'act', MediaPlayPause: 'back', ContextMenu: 'back' };
 const KEYCODES = { 4: 'back', 23: 'act', 82: 'back', 179: 'back', 13: 'act', 27: 'back', 8: 'back',
-  37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+  37: 'left', 38: 'up', 39: 'right', 40: 'down', 19: 'up', 20: 'down', 21: 'left', 22: 'right' };
 
 export function mapKey(e) {
-  const a = CODES[e.code] || KEYCODES[e.keyCode] || null;
+  if (e.ctrlKey || e.metaKey || e.altKey) return null; // leave browser shortcuts alone
+  const noCode = !e.code || e.code === 'Unidentified';
+  let a = CODES[e.code] || KEYNAMES[e.key] || null;
+  if (!a && (noCode || e.keyCode === 4 || e.keyCode === 179)) a = KEYCODES[e.keyCode] || null;
   if (a && e.repeat && (a === 'act' || a === 'back' || a === 'mute')) return { action: a, swallow: true };
   return a ? { action: a } : null;
 }
@@ -27,14 +34,20 @@ export class Controls {
       if (!m.swallow) this.queue.push(m.action);
     };
     window.addEventListener('keydown', this.onKey);
-    scene.events.once('shutdown', () => window.removeEventListener('keydown', this.onKey));
+    const off = () => window.removeEventListener('keydown', this.onKey);
+    scene.events.once('shutdown', off);
+    scene.events.once('destroy', off);
   }
 
   pollPad(time) {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let gp = null;
-    for (const p of pads) if (p && p.connected) { gp = p; break; }
-    if (!gp) return;
+    let pads = [];
+    try { pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (e) { pads = []; }
+    const live = pads.filter((p) => p && p.connected);
+    // Prefer a pad that is actually being used, so an idle device in slot 0 doesn't hide the real one.
+    const busy = (p) => p.buttons.some((b) => b && b.pressed) || p.axes.some((v) => Math.abs(v) > 0.6);
+    const gp = live.find(busy) || live[0] || null;
+    if (!gp) { this.pad.held = {}; this.pad.dir = null; return; }
+    if (busy(gp)) unlockAudio();
     const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
     // Edge-triggered buttons: A acts, B or Start goes back.
     for (const [i, a] of [[0, 'act'], [1, 'back'], [9, 'back']]) {

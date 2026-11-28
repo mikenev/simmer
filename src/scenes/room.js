@@ -83,9 +83,11 @@ export class Room extends Phaser.Scene {
     this.buildHotspots();
     this.buildPause();
 
-    this.input.on('pointerdown', () => {
-      if (this.card && this.time.now > this.cardShownAt + 250) this.closeCard();
+    this.input.on('pointerdown', (pointer, over) => {
+      if (this.paused || (over && over.some((o) => o === this.spotById('settings').zone))) return;
+      if (this.card && this.cardReady()) this.closeCard();
     });
+    this.events.once('shutdown', () => setBuzz(false));
 
     this.t = 0;
     this.dripAt = 0;
@@ -112,12 +114,17 @@ export class Room extends Phaser.Scene {
       s.zone = this.add.zone(s.x, s.y, s.w, s.h).setInteractive({ useHandCursor: true }).setDepth(30);
       s.zone.on('pointerover', () => { if (!this.card && !this.paused) this.focus = i; });
       s.zone.on('pointerdown', () => {
-        if (this.card || this.paused) return;
+        if (this.paused) return;
+        if (this.card) { if (s.id === 'settings') this.openPause(); return; } // settings stay reachable from cards
         this.focus = i;
         s.act();
       });
     });
   }
+
+  spotById(id) { return this.spots.find((s) => s.id === id); }
+
+  cardReady() { return performance.now() > this.cardShownAt + 250; }
 
   moveFocus(dir) {
     const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
@@ -174,7 +181,7 @@ export class Room extends Phaser.Scene {
     if (first) {
       this.showCard('Simmer',
         `Thistle is having a grumpy morning. Fix what bugs it, offer what it wants, and help it drift off to sleep.\nDay ${progress.day}  \u00b7  Calm days: ${progress.calmDays}`,
-        'Press Enter, Space, A, Select, or tap to begin', () => this.startPlay());
+        'Press Enter, Space, A, Select, or tap to begin\nEsc, Back, B, or the gear: settings', () => this.startPlay());
     } else {
       sfx.morning();
       this.showCard(`Day ${progress.day}`, 'A fresh morning. Thistle wakes up a little prickly.',
@@ -211,9 +218,7 @@ export class Room extends Phaser.Scene {
     saveProgress();
     sfx.blowup();
     this.toast("Thistle lets it all out. That's okay.");
-    if (settings.reduced) {
-      this.cameras.main.shake(400, 0.002);
-    } else {
+    if (!settings.reduced) {
       this.cameras.main.shake(900, 0.012);
       this.flash.setAlpha(0.45);
       this.tweens.add({ targets: this.flash, alpha: 0, duration: 700 });
@@ -278,9 +283,9 @@ export class Room extends Phaser.Scene {
     c.add(this.add.rectangle(W / 2, H / 2, 640, 280, 0x2e2238, 0.96).setStrokeStyle(4, 0xffe36e));
     c.add(this.add.text(W / 2, H / 2 - 90, title, { fontFamily: FONT, fontSize: '40px', color: '#ffe36e', fontStyle: 'bold' }).setOrigin(0.5));
     c.add(this.add.text(W / 2, H / 2 - 10, body, { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', wordWrap: { width: 580 }, lineSpacing: 6 }).setOrigin(0.5));
-    c.add(this.add.text(W / 2, H / 2 + 100, prompt, { fontFamily: FONT, fontSize: '17px', color: '#c9b8d8' }).setOrigin(0.5));
+    c.add(this.add.text(W / 2, H / 2 + 100, prompt, { fontFamily: FONT, fontSize: '17px', color: '#c9b8d8', align: 'center', lineSpacing: 4 }).setOrigin(0.5));
     this.card = { c, onDone, title };
-    this.cardShownAt = this.time.now;
+    this.cardShownAt = performance.now();
   }
 
   hideCard() { if (this.card) { this.card.c.destroy(); this.card = null; } }
@@ -294,7 +299,7 @@ export class Room extends Phaser.Scene {
 
   // ---------- pause / settings ----------
   buildPause() {
-    const c = this.add.container(0, 0).setDepth(90).setVisible(false);
+    const c = this.add.container(0, 0).setDepth(110).setVisible(false);
     c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x120c18, 0.75).setInteractive());
     c.add(this.add.rectangle(W / 2, H / 2, 520, 300, 0x2e2238, 0.97).setStrokeStyle(4, 0xffe36e));
     c.add(this.add.text(W / 2, H / 2 - 110, 'Paused', { fontFamily: FONT, fontSize: '34px', color: '#ffe36e', fontStyle: 'bold' }).setOrigin(0.5));
@@ -317,9 +322,10 @@ export class Room extends Phaser.Scene {
   }
 
   openPause() {
-    if (this.card) return;
+    if (this.paused) return;
     this.paused = true;
     this.pauseFocus = 0;
+    this.drawPause();
     this.pauseBox.setVisible(true);
     this.tweens.pauseAll();
     this.time.paused = true;
@@ -343,7 +349,6 @@ export class Room extends Phaser.Scene {
   // ---------- input ----------
   handle(a) {
     if (a === 'mute') { if (this.paused) toggleMute(); else this.toggleMute(); return; }
-    if (this.card) { if (a === 'act' && this.time.now > this.cardShownAt + 250) this.closeCard(); return; }
     if (this.paused) {
       if (a === 'back') this.closePause();
       else if (a === 'up' || a === 'left') { this.pauseFocus = (this.pauseFocus + this.pauseRows.length - 1) % this.pauseRows.length; sfx.nav(); }
@@ -352,6 +357,7 @@ export class Room extends Phaser.Scene {
       return;
     }
     if (a === 'back') { this.openPause(); return; }
+    if (this.card) { if (a === 'act' && this.cardReady()) this.closeCard(); return; }
     if (a === 'act') { this.spots[this.focus].act(); return; }
     this.moveFocus(a);
   }
@@ -369,6 +375,7 @@ export class Room extends Phaser.Scene {
   }
 
   simulate(dt) {
+    if (this.meter >= 100) { this.blowUp(); return; } // an item penalty can fill it between frames
     const running = IRRITANTS.filter((k) => this.irritants[k]).length;
     let rate = running * TUNE.irritantRate + (this.wish ? TUNE.wishRate : 0);
     if (rate === 0) rate = -TUNE.calmRate;
@@ -416,7 +423,7 @@ export class Room extends Phaser.Scene {
 
     // Furniture shakes once Thistle is bristling (off with reduced shake).
     let amp = 0;
-    if (!reduced && this.phase !== 'sleep') amp = this.meter > 60 ? ((this.meter - 60) / 40) * 4 : 0;
+    if (!reduced && this.phase === 'play') amp = this.meter > 60 ? ((this.meter - 60) / 40) * 4 : 0;
     if (this.phase === 'blowup' && !reduced) amp = 6;
     this.furn.setPosition(Math.sin(this.t * 37) * amp, Math.cos(this.t * 29) * amp * 0.6);
     this.shakeAmp = amp;
@@ -491,7 +498,7 @@ export class Room extends Phaser.Scene {
     }
     // lamp: shade, glow, buzz
     let glow = 0.25;
-    if (this.irritants.lamp) glow = reduced ? 0.18 : (Math.floor(t * 11) % 3 === 0 ? 0.04 : 0.32);
+    if (this.irritants.lamp) glow = reduced || !live ? 0.18 : (Math.floor(t * 11) % 3 === 0 ? 0.04 : 0.32);
     g.fillStyle(0xffe9a8, glow).fillCircle(300, 205, 70);
     g.fillStyle(0xd9a441).fillPoints([{ x: 272, y: 172 }, { x: 328, y: 172 }, { x: 342, y: 206 }, { x: 258, y: 206 }], true);
     if (this.irritants.lamp) {
@@ -529,7 +536,7 @@ export class Room extends Phaser.Scene {
     let y = 405;
     let lean = 0;
     if (wish === 'snack') lean = 12;
-    if (wish === 'blanket') x += Math.sin(t * 45) * (reduced ? 0.6 : 2.2);
+    if (wish === 'blanket' && !reduced) x += Math.sin(t * 45) * 2.2;
     if (wish === 'toy') y -= Math.abs(Math.sin(t * 5)) * (reduced ? 4 : 10);
     if (sleep) y += 6;
     if (blow && !reduced) x += Math.sin(t * 60) * 4;

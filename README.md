@@ -31,7 +31,7 @@ Thistle's anger meter sits at the top, and the room shows the mood too: the wall
 | Pause and settings | Esc or Backspace, or the gear | Tap the gear | B or Start | Back (or Menu, Play/Pause) |
 | Mute | M, or the speaker icon | Tap the speaker | | |
 
-The pause menu has a **Reduced shake and flash** setting. It stops the furniture and screen shake, the lamp flicker and the blow-up flash, and softens the window glare. It and the mute choice are saved in `localStorage`.
+The pause menu has a **Reduced shake and flash** setting. It stops the furniture and screen shake, the lamp flicker and the blow-up flash, and softens the window glare. It starts on when your system asks for reduced motion, it can be changed from any screen (including the title card), and it and the mute choice are saved in `localStorage`.
 
 ## Status
 

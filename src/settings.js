@@ -10,7 +10,9 @@ function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
 }
 
-export const settings = read(SKEY, { muted: false, reduced: false });
+// Reduced shake/flash starts on if the OS asks for reduced motion and nothing is saved yet.
+const prefersReduced = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+export const settings = read(SKEY, { muted: false, reduced: prefersReduced });
 export const progress = read(PKEY, { day: 1, calmDays: 0 });
 export const saveSettings = () => write(SKEY, settings);
 export const saveProgress = () => write(PKEY, progress);

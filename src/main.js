@@ -3,6 +3,7 @@ import { unlockAudio } from './sfx.js';
 
 // Browsers only start audio after a user gesture.
 window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('pointerup', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
 
 window.__simmerGame = new Phaser.Game({
