@@ -2,6 +2,7 @@
 import { settings, progress, saveSettings, saveProgress } from '../settings.js';
 import { sfx, setBuzz, toggleMute, audioState } from '../sfx.js';
 import { Controls } from '../controls.js';
+import { loadArt, buildArt, drawRoomArt, drawThistleArt, drawMeterArt, drawRingArt, ART_SPOTS, ART_THISTLE } from '../artmode.js';
 
 const W = 960;
 const H = 540;
@@ -17,6 +18,7 @@ export const TUNE = {
   sleepAt: 15, sleepHold: 3, drowsyAt: 25,
   spawnMin: 9, spawnMax: 15, spawnPerDay: 0.5, spawnFloor: 5,
   wishMin: 5, wishMax: 10,
+  hintAfter: 6,        // seconds before the art's thought bubble spells out the want
 };
 
 const ITEMS = ['snack', 'blanket', 'toy'];
@@ -59,14 +61,21 @@ export function moodName(m) {
 export class Room extends Phaser.Scene {
   constructor() { super('room'); }
 
+  preload() { this.art = loadArt(this); }
+
+  reducedNow() { return settings.reduced; }
+
   create() {
+    this.tune = TUNE;
+    this.wishAge = 0;
     this.ctl = new Controls(this);
     this.bg = this.add.graphics();
     this.furn = this.add.container(0, 0);
     this.furnG = this.add.graphics();
     this.fxG = this.add.graphics();
     this.furn.add([this.furnG, this.fxG]);
-    this.drawFurniture();
+    if (this.art) buildArt(this);
+    else this.drawFurniture();
     this.glareG = this.add.graphics().setDepth(5);
     this.thG = this.add.graphics().setDepth(6);
     this.zzz = this.add.text(540, 330, '', { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold' }).setDepth(7);
@@ -77,6 +86,13 @@ export class Room extends Phaser.Scene {
     this.flash = this.add.rectangle(W / 2, H / 2, W, H, 0xff5544).setDepth(60).setAlpha(0);
     this.ring = this.add.graphics().setDepth(40);
     this.ringLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', backgroundColor: '#1d1724dd', padding: { x: 6, y: 3 } }).setOrigin(0.5, 0).setDepth(41);
+    if (this.art) {
+      // Art layout: meter top-left, text under it, so nothing covers the window.
+      this.meterText.setPosition(24, 64).setFontSize(16);
+      this.caption.setOrigin(0, 0.5).setPosition(24, 108);
+      this.toastText.setOrigin(0, 0.5).setPosition(24, 146);
+      this.zzz.setVisible(false);
+    }
     this.muteText = this.add.text(882, 62, '', { fontFamily: FONT, fontSize: '22px' }).setOrigin(0.5).setDepth(21);
     this.gearText = this.add.text(934, 62, '\u2699', { fontFamily: FONT, fontSize: '28px', color: '#ffffff' }).setOrigin(0.5).setDepth(21);
 
@@ -109,6 +125,9 @@ export class Room extends Phaser.Scene {
       { id: 'mute', x: 882, y: 62, w: 48, h: 48, label: () => settings.muted ? 'Sound is off (M)' : 'Sound is on (M)', act: () => this.toggleMute() },
       { id: 'settings', x: 934, y: 62, w: 48, h: 48, label: () => 'Settings (Esc)', act: () => this.openPause() },
     ];
+    if (this.art) {
+      for (const s of this.spots) if (ART_SPOTS[s.id]) [s.x, s.y, s.w, s.h] = ART_SPOTS[s.id];
+    }
     this.focus = 3;
     this.spots.forEach((s, i) => {
       s.zone = this.add.zone(s.x, s.y, s.w, s.h).setInteractive({ useHandCursor: true }).setDepth(30);
@@ -152,11 +171,15 @@ export class Room extends Phaser.Scene {
 
   drawRing() {
     this.ring.clear();
-    if (this.card || this.paused) { this.ringLabel.setVisible(false); return; }
+    const hidden = this.card || this.paused;
+    if (this.art) drawRingArt(this, this.spots[this.focus], !hidden);
+    if (hidden) { this.ringLabel.setVisible(false); return; }
     const s = this.spots[this.focus];
+    if (!this.art) {
     const pulse = settings.reduced ? 0 : Math.sin(this.t * 6) * 2;
     this.ring.lineStyle(4, 0xffe36e, 1);
     this.ring.strokeRoundedRect(s.x - s.w / 2 - 4 - pulse, s.y - s.h / 2 - 4 - pulse, s.w + 8 + pulse * 2, s.h + 8 + pulse * 2, 10);
+    }
     let ly = s.y + s.h / 2 + 8;
     if (ly > H - 30) ly = s.y - s.h / 2 - 34;
     const lx = Math.max(110, Math.min(W - 110, s.x));
@@ -396,10 +419,12 @@ export class Room extends Phaser.Scene {
       }
       this.spawnTimer = this.spawnGap();
     }
+    if (this.wish) this.wishAge += dt;
     if (!this.wish) {
       this.wishTimer -= tick;
       if (this.wishTimer <= 0) {
         this.wish = Phaser.Utils.Array.GetRandom(ITEMS.filter((i) => i !== this.lastWish));
+        this.wishAge = 0;
       }
     }
     if (this.meter <= TUNE.sleepAt && running === 0 && !this.wish) {
@@ -417,10 +442,12 @@ export class Room extends Phaser.Scene {
     // Wall tint follows the meter.
     const wall = mix(0xe9dcbc, 0xc9574f, m * 0.85);
     this.bg.clear();
-    this.bg.fillStyle(wall).fillRect(0, 0, W, 380);
-    this.bg.fillStyle(mix(wall, 0x000000, 0.12)).fillRect(0, 0, W, 16);
-    this.bg.fillStyle(0x7a5a43).fillRect(0, 380, W, 160);
-    this.bg.fillStyle(0x5e4231).fillRect(0, 376, W, 8);
+    if (!this.art) this.bg.fillStyle(wall).fillRect(0, 0, W, 380);
+    if (!this.art) {
+      this.bg.fillStyle(mix(wall, 0x000000, 0.12)).fillRect(0, 0, W, 16);
+      this.bg.fillStyle(0x7a5a43).fillRect(0, 380, W, 160);
+      this.bg.fillStyle(0x5e4231).fillRect(0, 376, W, 8);
+    }
 
     // Furniture shakes once Thistle is bristling (off with reduced shake).
     let amp = 0;
@@ -485,6 +512,15 @@ export class Room extends Phaser.Scene {
     g.clear();
     gl.clear();
     const live = this.phase === 'play' || this.phase === 'blowup';
+    if (this.art) {
+      drawRoomArt(this, live);
+      if (this.irritants.window) {
+        const a = reduced ? 0.08 : 0.1 + (live ? Math.sin(t * 3) * 0.04 : 0);
+        gl.fillStyle(0xfff6a0, a);
+        gl.fillPoints([{ x: 452, y: 236 }, { x: 604, y: 236 }, { x: 680, y: 540 }, { x: 400, y: 540 }], true);
+      }
+      return;
+    }
     // window: sun glare when open, curtains when fixed
     if (this.irritants.window) {
       g.fillStyle(0xfff27a).fillCircle(175, 148, 18);
@@ -533,14 +569,18 @@ export class Room extends Phaser.Scene {
     const a = blow ? 1 : this.meter / 100;
     const wish = this.phase === 'play' ? this.wish : null;
     const mood = this.t < this.moodUntil ? this.mood : null;
-    let x = 480;
-    let y = 405;
+    let [x, y] = this.art ? ART_THISTLE : [480, 405];
     let lean = 0;
     if (wish === 'snack') lean = 12;
     if (wish === 'blanket' && !reduced) x += Math.sin(t * 45) * 2.2;
     if (wish === 'toy') y -= Math.abs(Math.sin(t * 5)) * (reduced ? 4 : 10);
     if (sleep) y += 6;
     if (blow && !reduced) x += Math.sin(t * 60) * 4;
+    if (this.art) {
+      drawThistleArt(this, { x: x + lean, y, lean, sleep, blow, mood, wish });
+      this.drawCues(g, x + lean, y - 46, wish, reduced, t);
+      return;
+    }
     // breathing
     const breathe = sleep ? Math.sin(t * 1.6) * 3 : Math.sin(t * 2.4) * 1.5;
 
@@ -604,7 +644,21 @@ export class Room extends Phaser.Scene {
       g.beginPath(); g.arc(hx, y + 18, 9, Math.PI + 0.4, -0.4); g.strokePath();
     }
 
-    // wish cues
+    this.drawCues(g, x + lean * 0.5, y, wish, reduced, t);
+    // steam puffs when boiling
+    this.drawSteam(g, x, y, a, sleep, t);
+    // snore Zs
+    if (sleep) {
+      const k = (t * 0.6) % 1;
+      this.zzz.setText('z Z').setPosition(x + 40, y - 70 - k * 30).setAlpha(1 - k);
+    }
+  }
+
+  // Small cues that go with the posture tells, centred on Thistle's body.
+  drawCues(g, bx, y, wish, reduced, t) {
+    const ink = 0x2b1d1d;
+    const x = bx;
+    const hx = bx;
     if (wish === 'snack') {
       g.lineStyle(2, ink, 0.8);
       const o = reduced ? 0 : Math.sin(t * 8) * 2;
@@ -626,7 +680,9 @@ export class Room extends Phaser.Scene {
       g.fillTriangle(hx + 30, sy, hx + 40, sy - 4, hx + 40, sy + 4);
       g.fillTriangle(hx + 50, sy, hx + 40, sy - 4, hx + 40, sy + 4);
     }
-    // steam puffs when boiling
+  }
+
+  drawSteam(g, x, y, a, sleep, t) {
     if (a >= 0.85 && !sleep) {
       g.fillStyle(0xffffff, 0.55);
       for (let i = 0; i < 3; i++) {
@@ -634,16 +690,17 @@ export class Room extends Phaser.Scene {
         g.fillCircle(x - 30 + i * 30, y - 60 - k * 40, 6 + k * 8);
       }
     }
-    // snore Zs
-    if (sleep) {
-      const k = (t * 0.6) % 1;
-      this.zzz.setText('z Z').setPosition(x + 40, y - 70 - k * 30).setAlpha(1 - k);
-    }
   }
 
   drawHud() {
     const g = this.hud;
     g.clear();
+    if (this.art) drawMeterArt(this);
+    else this.drawMeterBar(g);
+    this.drawHudText();
+  }
+
+  drawMeterBar(g) {
     const x = 40;
     const y = 22;
     const w = 760;
@@ -659,6 +716,9 @@ export class Room extends Phaser.Scene {
     // mood band ticks
     g.fillStyle(0x1d1724, 0.6);
     for (const v of [30, 60, 85]) g.fillRect(x + w * v / 100 - 1, y, 2, h);
+  }
+
+  drawHudText() {
     this.meterText.setText(`Thistle is ${moodName(this.meter)}  (${Math.round(this.meter)}/100)   \u00b7   white line = sleepy`);
 
     let cap = '';
@@ -681,6 +741,7 @@ export class Room extends Phaser.Scene {
         focus: scene.spots[scene.focus].id, reduced: settings.reduced, muted: settings.muted,
         day: progress.day, calmDays: progress.calmDays, shakeAmp: scene.shakeAmp, audio: audioState(),
         spots: scene.spots.map((s) => ({ id: s.id, x: s.x, y: s.y })),
+        art: !!scene.art, wishAge: scene.wishAge,
       }),
       setMeter: (v) => { scene.meter = v; },
       setWish: (w) => { scene.wish = w; },

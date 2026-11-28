@@ -35,8 +35,8 @@ The pause menu has a **Reduced shake and flash** setting. It stops the furniture
 
 ## Status
 
-M1: one room, Thistle, the meter, room mood, three irritants, three items, sleep, blow-up, settings. Placeholder art and synth sounds are drawn in code until Art Dev's and Audio Dev's files land.
+M1: one room, Thistle, the meter, room mood, three irritants, three items, sleep, blow-up, settings. The room and Thistle use Art Dev's M1 pixel art from `assets/` (listed in `assets/manifest.json`, notes in `assets/ART.md`); if that folder is missing the game falls back to shapes drawn in code. Sounds are still synth placeholders until Audio Dev's files land. If Thistle's want goes unmet for about six seconds, a thought bubble shows the wanted item as a hint, so the posture tell stays the main clue.
 
 ## Credits
 
-Phaser 3 by Photon Storm (MIT). Everything else is original to this project.
+Phaser 3 by Photon Storm (MIT). Room and character pixel art by Art Dev, made for this project. Everything else is original to this project.
