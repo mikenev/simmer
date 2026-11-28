@@ -1,0 +1,435 @@
+{
+  "_note": "Simmer M1 art. Same conventions as Deep Trouble: frameWidth/frameHeight make a strip, fps+frames an animation, origin in source px; manifest scale 2 (game view 480x270 -> 960x540). 'pos' = top-left of an overlay on SM_Room_BG in BG pixels. hit = suggested click/focus rect inside the frame [x,y,w,h].",
+  "scale": 2,
+  "view": [
+    480,
+    270
+  ],
+  "sprites": {
+    "thistleCalm": {
+      "file": "SM_Thistle_Calm.png",
+      "size": [
+        224,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 4,
+      "fps": 4,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "prickles flat; idle breathing"
+    },
+    "thistleBristle": {
+      "file": "SM_Thistle_Bristle.png",
+      "size": [
+        112,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 2,
+      "fps": 6,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "prickles about half up"
+    },
+    "thistleAngry": {
+      "file": "SM_Thistle_Angry.png",
+      "size": [
+        168,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 3,
+      "fps": 8,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "prickles fully up, red body, steam puffs"
+    },
+    "thistleFrown": {
+      "file": "SM_Thistle_Frown.png",
+      "size": [
+        112,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 2,
+      "fps": 4,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "wrong-item: side-eye, droopy brow, frown, sweat drop; prickles slightly up"
+    },
+    "thistleAsleep": {
+      "file": "SM_Thistle_Asleep.png",
+      "size": [
+        224,
+        48
+      ],
+      "frameWidth": 56,
+      "frameHeight": 48,
+      "frames": 4,
+      "fps": 3,
+      "origin": [
+        28,
+        45
+      ],
+      "feetCentre": [
+        28,
+        45
+      ],
+      "note": "flat prickles, closed eyes, nose bubble, Z bubble, breathing"
+    },
+    "roomBg": {
+      "file": "SM_Room_BG.png",
+      "size": [
+        480,
+        270
+      ],
+      "frameWidth": 480,
+      "frameHeight": 270,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        0
+      ],
+      "thistleFeet": [
+        264,
+        238
+      ]
+    },
+    "faucetDrip": {
+      "file": "SM_Faucet_Drip.png",
+      "size": [
+        112,
+        44
+      ],
+      "frameWidth": 28,
+      "frameHeight": 44,
+      "frames": 4,
+      "fps": 5,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        385,
+        117
+      ],
+      "loop": true,
+      "dropTip": [
+        7,
+        17
+      ],
+      "note": "frames: bead, hanging drop, falling, ripple"
+    },
+    "faucetFixed": {
+      "file": "SM_Faucet_Fixed.png",
+      "size": [
+        28,
+        44
+      ],
+      "frameWidth": 28,
+      "frameHeight": 44,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        385,
+        117
+      ],
+      "hit": [
+        2,
+        3,
+        24,
+        32
+      ]
+    },
+    "lampBuzz": {
+      "file": "SM_Lamp_Buzz.png",
+      "size": [
+        256,
+        64
+      ],
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 4,
+      "fps": 12,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        147,
+        100
+      ],
+      "loop": true,
+      "hit": [
+        14,
+        10,
+        36,
+        50
+      ],
+      "note": "semi-transparent glow pixels (alpha 26-48) in the halo"
+    },
+    "lampFixed": {
+      "file": "SM_Lamp_Fixed.png",
+      "size": [
+        64,
+        64
+      ],
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        147,
+        100
+      ],
+      "hit": [
+        14,
+        10,
+        36,
+        50
+      ]
+    },
+    "windowBright": {
+      "file": "SM_Window_Bright.png",
+      "size": [
+        90,
+        98
+      ],
+      "frameWidth": 90,
+      "frameHeight": 98,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        219,
+        25
+      ],
+      "hit": [
+        4,
+        6,
+        82,
+        88
+      ]
+    },
+    "windowDrawn": {
+      "file": "SM_Window_Drawn.png",
+      "size": [
+        90,
+        98
+      ],
+      "frameWidth": 90,
+      "frameHeight": 98,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "pos": [
+        219,
+        25
+      ],
+      "hit": [
+        4,
+        6,
+        82,
+        88
+      ]
+    },
+    "itemSnack": {
+      "file": "SM_Item_Snack.png",
+      "size": [
+        24,
+        24
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "frames": 1,
+      "origin": [
+        12,
+        12
+      ]
+    },
+    "itemBlanket": {
+      "file": "SM_Item_Blanket.png",
+      "size": [
+        24,
+        24
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "frames": 1,
+      "origin": [
+        12,
+        12
+      ]
+    },
+    "itemToy": {
+      "file": "SM_Item_Toy.png",
+      "size": [
+        24,
+        24
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "frames": 1,
+      "origin": [
+        12,
+        12
+      ]
+    },
+    "wantBubble": {
+      "file": "SM_WantBubble.png",
+      "size": [
+        38,
+        40
+      ],
+      "frameWidth": 38,
+      "frameHeight": 40,
+      "frames": 1,
+      "origin": [
+        6,
+        38
+      ],
+      "itemInset": [
+        7,
+        4,
+        24,
+        24
+      ],
+      "note": "origin = tail tip; inset [x,y,w,h] holds one 24x24 item sprite; place the bubble so the tail tip is ~[8,-4] above-right of Thistle's head"
+    },
+    "meterFrame": {
+      "file": "SM_Meter_Frame.png",
+      "size": [
+        104,
+        16
+      ],
+      "frameWidth": 104,
+      "frameHeight": 16,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "fillRect": [
+        16,
+        4,
+        84,
+        8
+      ],
+      "note": "draw the frame, then SM_Meter_Fill on top at fillRect, cropped to width*level (setCrop)"
+    },
+    "meterFill": {
+      "file": "SM_Meter_Fill.png",
+      "size": [
+        84,
+        8
+      ],
+      "frameWidth": 84,
+      "frameHeight": 8,
+      "frames": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "note": "full-meter strip; crop from the left; 6 px segments"
+    },
+    "focusRing": {
+      "file": "SM_FocusRing.png",
+      "size": [
+        96,
+        48
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frames": 2,
+      "fps": 3,
+      "origin": [
+        24,
+        24
+      ],
+      "loop": true,
+      "nineSlice": [
+        14,
+        14,
+        14,
+        14
+      ],
+      "note": "corner brackets only; 9-slice with 14 px borders to size around any hotspot"
+    }
+  },
+  "hotspots": {
+    "thistleFeet": [
+      264,
+      238
+    ],
+    "faucet": [
+      392,
+      140
+    ],
+    "lamp": [
+      179,
+      130
+    ],
+    "window": [
+      264,
+      70
+    ],
+    "itemSpots": {
+      "snack": [
+        206,
+        246
+      ],
+      "blanket": [
+        322,
+        246
+      ],
+      "toy": [
+        236,
+        252
+      ]
+    },
+    "note": "BG pixel centres for the focus ring; item spots are suggestions on the rug"
+  }
+}
