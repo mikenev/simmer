@@ -7,7 +7,7 @@ import { unlockAudio } from './sfx.js';
 const CODES = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  Enter: 'act', NumpadEnter: 'act', Space: 'act',
+  Enter: 'act', NumpadEnter: 'act', Space: 'space', // M5: Space breathes in play; it still acts on cards and menus
   Escape: 'back', Backspace: 'back', KeyM: 'mute', KeyZ: 'breathe', KeyH: 'hum',
   Digit1: 'n0', Digit2: 'n1', Digit3: 'n2', Digit4: 'n3', Numpad1: 'n0', Numpad2: 'n1', Numpad3: 'n2', Numpad4: 'n3',
 };
@@ -37,7 +37,7 @@ export class Controls {
       const m = mapKey(e);
       if (!m) return;
       e.preventDefault();
-      if (m.action === 'act' || m.action === 'breathe') this.holds.add(holdId(e));
+      if (m.action === 'act' || m.action === 'breathe' || m.action === 'space') this.holds.add(holdId(e));
       if (!m.swallow) this.queue.push(m.action);
     };
     this.onKeyUp = (e) => { this.holds.delete(holdId(e)); };

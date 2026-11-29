@@ -15,7 +15,7 @@ export const TUNE = {
   startBase: 45, startPerDay: 2, startMax: 52,
   irritantRate: 0.22,  // each running irritant, per second
   wishRate: 0.1,       // while Thistle wants something
-  calmRate: 0.15,      // drop when nothing is bothering Thistle (M3: up from 0.05 so day 1 sleeps in ~1.5-3 min)
+  calmRate: 0.15,      // Drop when nothing is bothering Thistle (M3: up from 0.05 so day 1 sleeps in ~1.5-3 min)
   // M3: smaller per-action calms balance the faster calmRate and the new hum; a not-yet offer costs nothing.
   rightItem: -3, wrongItem: 5, notNow: 0, fix: -1,
   sleepAt: 15, sleepHold: 3, drowsyAt: 25,
@@ -44,9 +44,12 @@ export const TUNE = {
   dodgeBase: 0.15, dodgePerTemper: 0.05, dodgeMax: 0.3, dodgeGap: 6, upsetSoft: 0.6,
   // M4: slow players still reach sleep. After a fix, a right item, a good hum or waiting it out, nothing new
   // crops up for a quiet window, and the calm drift is stronger whenever nothing is bothering Thistle.
-  quietAfter: 16, calmIdle: 0.18,
-  // M4 day cycle: the light runs from morning to dusk over about dayLen seconds (sooner as Thistle calms),
-  // and night falls when Thistle sleeps.
+  // M5: calmIdle 0.18 -> 0.2, plus a late-day ease: after lateAfter s of the day, irritants and wishes bite less
+  // (down to lateFloor of their rate by lateAfter + lateRamp s) and idle calm is up to lateIdle x faster.
+  // Attentive players sleep before lateAfter and are unaffected; slower players land nearer 2-3 minutes.
+  quietAfter: 16, calmIdle: 0.2, lateAfter: 110, lateRamp: 110, lateFloor: 0.45, lateIdle: 1.8,
+  // M4 day cycle: the light runs from morning to dusk over about dayLen seconds (sooner as Thistle calms).
+  // M5: night now falls in play too, once Thistle is drowsy (or after dayLen seconds), not only on the sleep card.
   dayLen: 200,
 };
 
@@ -142,6 +145,7 @@ export class Room extends Phaser.Scene {
 
   create() {
     this.tune = TUNE;
+    this.sleepyHalo = null; // made lazily; a scene restart destroys the old one
     this.wishAge = 0;
     this.breath = null;
     this.space = null;
@@ -189,7 +193,7 @@ export class Room extends Phaser.Scene {
     this.dusk = 0;
     this.dayT = 0;
     // M4: a bigger sleepy z (QA found the M3 one easy to miss), above the light wash.
-    this.sleepyZ = this.add.text(0, 0, 'z', { fontFamily: FONT, fontSize: '30px', color: '#ffffff', fontStyle: 'bold', stroke: '#2a1a22', strokeThickness: 6 }).setDepth(11).setVisible(false);
+    this.sleepyZ = this.add.text(0, 0, 'z', { fontFamily: FONT, fontSize: '30px', color: '#35285f', fontStyle: 'bold', stroke: '#fff4dc', strokeThickness: 7 }).setDepth(11).setVisible(false);
     this.zzz = this.add.text(540, 330, '', { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold' }).setDepth(7);
     this.hud = this.add.graphics().setDepth(20);
     this.meterText = this.add.text(48, 58, '', { fontFamily: FONT, fontSize: '18px', color: '#ffffff', fontStyle: 'bold' }).setDepth(21);
@@ -202,14 +206,19 @@ export class Room extends Phaser.Scene {
       // Art layout: meter top-left, text under it, so nothing covers the window.
       this.meterText.setPosition(24, 64).setFontSize(16).setWordWrapWidth(400);
       // M4: wrap before x 400 so the Get Ready strip (from about x 428) never covers the end of a line.
-      this.caption.setOrigin(0, 0.5).setPosition(24, 108).setWordWrapWidth(370);
-      this.toastText.setOrigin(0, 0.5).setPosition(24, 146).setWordWrapWidth(370);
+      // M5: the caption and toasts stack in one column under the moon picture (it ends near y 172), each on
+      // its own backing, so they never sit on the picture or on each other.
+      this.caption.setOrigin(0, 0).setPosition(20, 182).setWordWrapWidth(276).setFontSize(18);
+      this.toastText.setOrigin(0, 0).setPosition(20, 182).setWordWrapWidth(276).setFontSize(18)
+        .setBackgroundColor('#1d1724b0').setPadding(10, 4, 10, 4).setStroke('#2a1a22', 0);
       this.zzz.setVisible(false);
     }
     this.muteText = this.add.text(876, 60, '', { fontFamily: FONT, fontSize: '22px' }).setOrigin(0.5).setDepth(21);
     this.gearText = this.add.text(930, 60, '\u2699', { fontFamily: FONT, fontSize: '28px', color: '#ffffff' }).setOrigin(0.5).setDepth(21);
     // Time of day, left of the sound and gear icons.
     this.dayText = this.add.text(836, 60, '', { fontFamily: FONT, fontSize: '15px', color: '#ffffff', stroke: '#2a1a22', strokeThickness: 4, fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(21);
+    // M5: in the art layout it sits under the sound and gear icons, clear of the Get Ready strip.
+    if (this.art) this.dayText.setPosition(952, 100);
 
     if (this.input.mouse) this.input.mouse.disableContextMenu();
     this.buildHotspots();
@@ -258,6 +267,12 @@ export class Room extends Phaser.Scene {
       s.zone.on('pointerdown', () => {
         if (this.paused) return;
         if (s.id === 'settings') { this.openPause(); return; } // settings stay reachable from cards and while breathing
+        // M5: one click on another control mid-breath ends the breath quietly and does that control's job.
+        if (this.breath && !this.card && s.id !== 'breathe' && this.phase === 'play') {
+          if (s.id === 'mute') { this.toggleMute(); return; } // muting doesn't need to stop the breath
+          this.stopBreath(null);
+          this.breathEndAt = -99; // the click is the action; don't treat it as a held breath spilling over
+        }
         if (this.card || this.breath || this.hum) return;
         this.focus = i;
         if (this.tryDodge(i)) return;
@@ -339,8 +354,13 @@ export class Room extends Phaser.Scene {
     this.ring.strokeRoundedRect(s.x - s.w / 2 - 4 - pulse, s.y - s.h / 2 - 4 - pulse, s.w + 8 + pulse * 2, s.h + 8 + pulse * 2, 10);
     }
     let ly = s.y + s.h / 2 + 8;
-    if (ly > H - 30) ly = s.y - s.h / 2 - 34;
     this.ringLabel.setVisible(true).setText(s.label());
+    if (ly > H - 30) {
+      ly = s.y - s.h / 2 - 34;
+      // M5: an art button carries its own caption above it; stack the tooltip above that caption, not on it.
+      const cap = this.btnText[s.id];
+      if (cap && cap.text && cap.originY === 1) ly = cap.y - cap.height - 4 - this.ringLabel.height;
+    }
     // Keep the whole label on screen (M4: the first focus is Breathe, at the left edge).
     const half = this.ringLabel.width / 2 + 8;
     this.ringLabel.setPosition(Math.max(half, Math.min(W - half, s.x)), ly);
@@ -385,8 +405,9 @@ export class Room extends Phaser.Scene {
     if (first) {
       music('title');
       this.showCard('Simmer',
-        `Thistle is having a grumpy morning. Fix what bugs it, offer what it wants, and help it drift off to sleep.\nDay ${progress.day}  \u00b7  Calm days: ${progress.calmDays}`,
-        'Press Enter, Space, A, Select, or tap to begin\nEsc, Back, B, or the gear: settings', () => this.startPlay(), { title: true });
+        // M5: a shorter title panel: one line of goal, the day, and one start line.
+        `Help grumpy Thistle drift off to sleep.\nDay ${progress.day}  \u00b7  Calm days: ${progress.calmDays}`,
+        'Press Enter or A, or tap Start', () => this.startPlay(), { title: true });
     } else {
       music('title');
       sfx.morning();
@@ -520,7 +541,8 @@ export class Room extends Phaser.Scene {
     if (this.impatient()) return;
     this.lastActionT = this.t;
     this.breath = { stage: 'ready', left: TUNE.breathReady, count: Math.ceil(TUNE.breathReady), cycle: 0, good: 0, total: 0, presses: 0, mashed: false, wasHeld: this.ctl.held(), calmed: 0 };
-    this.toast('Get ready. Hold while the ring grows, let go while it shrinks.');
+    // M5: 'Get ready' is said once (the art strip, or the ring line without art), not three times.
+    this.toast('Hold when the ring grows, let go when it shrinks.');
   }
 
   stopBreath(msg) {
@@ -810,14 +832,14 @@ export class Room extends Phaser.Scene {
     if (!settings.reduced) this.tweens.add({ targets: logo, y: logo.y + 8, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const ty = art ? 160 : 232;
     c.add(this.add.text(W / 2, ty, 'A cozy game about a very prickly roommate', { ...ink, fontSize: '22px', color: '#fff7e0', strokeThickness: 5, fontStyle: 'italic' }).setOrigin(0.5));
-    const bodyT = this.add.text(W / 2, art ? 228 : 300, body, { ...ink, fontSize: art ? '17px' : '18px', wordWrap: { width: art ? 600 : 640 }, lineSpacing: 6 }).setOrigin(0.5);
+    const bodyT = this.add.text(W / 2, art ? 222 : 300, body, { ...ink, fontSize: art ? '21px' : '20px', wordWrap: { width: art ? 560 : 640 }, lineSpacing: 8 }).setOrigin(0.5);
     // With the art, the prompt sits under the instructions on one soft backing, so it never covers Thistle on the rug.
-    const artPrompt = art && ta.start ? this.add.text(W / 2, bodyT.getBounds().bottom + 10, prompt, { ...ink, fontSize: '15px', color: '#ffe9b8', lineSpacing: 2 }).setOrigin(0.5, 0) : null;
+    const artPrompt = art && ta.start ? this.add.text(W / 2, bodyT.getBounds().bottom + 10, prompt, { ...ink, fontSize: '18px', color: '#ffe9b8', lineSpacing: 2 }).setOrigin(0.5, 0) : null;
     if (art) { // a soft backing so the instructions read over the busy room
       const b = bodyT.getBounds();
       const bottom = artPrompt ? artPrompt.getBounds().bottom : b.bottom;
       const w = Math.max(b.width, artPrompt ? artPrompt.width : 0);
-      c.add(this.add.rectangle(W / 2, (b.top + bottom) / 2, w + 36, bottom - b.top + 20, 0x120c18, 0.6).setStrokeStyle(2, 0xffe36e, 0.5));
+      c.add(this.add.rectangle(W / 2, (b.top + bottom) / 2, w + 48, bottom - b.top + 24, 0x120c18, 0.7));
     }
     c.add(bodyT);
     let pr;
@@ -929,11 +951,11 @@ export class Room extends Phaser.Scene {
       if (a === 'back') this.closePause();
       else if (a === 'up' || a === 'left') { this.pauseFocus = (this.pauseFocus + this.pauseRows.length - 1) % this.pauseRows.length; sfx.nav(); }
       else if (a === 'down' || a === 'right') { this.pauseFocus = (this.pauseFocus + 1) % this.pauseRows.length; sfx.nav(); }
-      else if (a === 'act') { sfx.select(); this.pauseRows[this.pauseFocus].act(); }
+      else if (a === 'act' || a === 'space') { sfx.select(); this.pauseRows[this.pauseFocus].act(); }
       return;
     }
     if (a === 'back' && !this.breath && !this.hum) { this.openPause(); return; }
-    if (this.card) { if (a === 'act' && this.cardReady()) this.closeCard(); return; }
+    if (this.card) { if ((a === 'act' || a === 'space') && this.cardReady()) this.closeCard(); return; }
     if (this.breath) {
       // While breathing, act/Z are the hold input; Back leaves the exercise (Esc again pauses).
       if (a === 'back') this.stopBreath('Breathing stopped.');
@@ -945,7 +967,9 @@ export class Room extends Phaser.Scene {
       else if (a in NOTE_DIRS) this.humPress(NOTE_DIRS[a]);
       return;
     }
-    if (a === 'breathe') { this.startBreath(); return; }
+    // M5: in play, Space is the Breathe key (as its label says), so it can never re-offer the last item clicked.
+    if (a === 'space' && (this.actLock || this.t - (this.breathEndAt ?? -99) < 0.35)) return; // a late Space as a breath ends doesn't start another
+    if (a === 'breathe' || a === 'space') { this.startBreath(); return; }
     if (a === 'hum') { this.startHum(); return; }
     if (a === 'act') {
       if (this.actLock || this.t - (this.breathEndAt ?? -99) < 0.35) return;
@@ -985,14 +1009,16 @@ export class Room extends Phaser.Scene {
       sfx.mutter();
     }
     const running = IRRITANTS.filter((k) => this.irritants[k]).length;
-    let rate = running * TUNE.irritantRate + (this.wish ? TUNE.wishRate : 0);
+    // M5: late-day ease (0 before lateAfter, 1 at lateAfter + lateRamp).
+    const late = Math.min(1, Math.max(0, (this.dayT - TUNE.lateAfter) / TUNE.lateRamp));
+    let rate = (running * TUNE.irritantRate + (this.wish ? TUNE.wishRate : 0)) * (1 - late * (1 - TUNE.lateFloor));
     // While Thistle has turned away, or is breathing with you, it tunes the room out and settles on its own.
     if (this.space || this.breath || this.hum) rate = -TUNE.calmRate;
-    else if (rate === 0) rate = -TUNE.calmIdle; // M4: nothing pending, so Thistle settles faster on its own
+    else if (rate === 0) rate = -TUNE.calmIdle * (1 + late * (TUNE.lateIdle - 1)); // M4: nothing pending, so Thistle settles faster on its own
     // Day clock: the light moves toward dusk with time and with how far Thistle has calmed today. It never goes back.
     this.dayT += dt;
-    const calmK = (this.dayStartMeter - this.meter) / Math.max(1, this.dayStartMeter - TUNE.sleepAt);
-    this.dusk = Math.max(this.dusk, Math.min(0.9, Math.max(this.dayT / TUNE.dayLen, calmK * 0.9)));
+    const calmK = (this.dayStartMeter - this.meter) / Math.max(1, this.dayStartMeter - TUNE.drowsyAt);
+    this.dusk = Math.max(this.dusk, Math.min(1, Math.max(this.dayT / TUNE.dayLen, calmK)));
     this.bump(rate * dt);
     if (this.meter >= 100) { this.blowUp(); return; }
 
@@ -1378,7 +1404,8 @@ export class Room extends Phaser.Scene {
       g.lineStyle(3, 0xffffff, 0.35).strokeCircle(x, y, 128);
       g.lineStyle(7, ok ? 0x8ee6a0 : 0xffb86b, 0.95).strokeCircle(x, y, 58 + k * 70);
     }
-    const label = b.stage === 'ready' ? `${BREATH_MSG.ready}  ${Math.max(1, Math.ceil(b.left))}` : BREATH_MSG[b.stage];
+    const strip = this.art && this.artObj.getReady;
+    const label = b.stage === 'ready' ? (strip ? 'Hold when the ring grows' : `${BREATH_MSG.ready}  ${Math.max(1, Math.ceil(b.left))}`) : BREATH_MSG[b.stage];
     this.breathText.setVisible(true).setText(`${label}   (${Math.min(b.cycle + 1, TUNE.breathCycles)}/${TUNE.breathCycles})`).setPosition(x, y - 150);
   }
 
@@ -1390,7 +1417,7 @@ export class Room extends Phaser.Scene {
     if (this.art && drawButtonsArt(this, pressed, this.phase === 'play' && this.upset())) {
       // Art buttons carry icons; a small label above says what they do.
       for (const s of this.spots.filter((x) => x.btn && !x.plain)) {
-        let text = s.id === 'breathe' ? (this.breath ? 'Hold with the ring' : 'Breathe (Z)') : (this.space ? 'Wait it out' : '');
+        let text = s.id === 'breathe' ? (this.breath ? 'Hold with the ring' : 'Breathe (Z / Space)') : (this.space ? 'Wait it out' : '');
         this.btnText[s.id].setText(text);
       }
       this.drawPill(this.spotById('hum'));
@@ -1463,10 +1490,14 @@ export class Room extends Phaser.Scene {
     if (zArt) { // Art Dev's big floating Z; the text z stays as the drawn fallback
       this.sleepyZ.setVisible(false);
       zArt.setVisible(on);
-      if (!on) { zArt.anims.stop(); return; }
+      if (!this.sleepyHalo) this.sleepyHalo = this.add.sprite(zArt.x, zArt.y, zArt.texture.key, 0).setOrigin(zArt.originX, zArt.originY).setScale(zArt.scaleX * 1.14).setDepth(zArt.depth - 0.05).setTintFill(0xfff4dc).setVisible(false);
+      if (!on) { zArt.anims.stop(); this.sleepyHalo.setVisible(false); return; }
       const near = 1 - Math.max(0, (this.meter - TUNE.sleepAt) / (TUNE.drowsyAt - TUNE.sleepAt));
       if (this.reducedNow()) { zArt.anims.stop(); zArt.setFrame(0); } else if (!zArt.anims.isPlaying) zArt.play('sleepyZ');
-      zArt.setAlpha(0.6 + 0.4 * near);
+      // M5: a deep indigo Z on a soft cream halo reads against the daytime wall (it was grey-white).
+      zArt.setTint(0x35285f).setAlpha(0.85 + 0.15 * near);
+      const halo = this.sleepyHalo;
+      if (halo) halo.setVisible(true).setPosition(zArt.x, zArt.y).setFrame(zArt.frame.name).setAlpha(0.75 * zArt.alpha);
       this.sleepyFs = 56; // the art glyph is 28 art px tall, 56 at 2x
       return;
     }
@@ -1475,7 +1506,7 @@ export class Room extends Phaser.Scene {
     const [x, y] = this.art ? [ART_THISTLE[0] + 34, ART_THISTLE[1] - 96] : [520, 330];
     const near = 1 - Math.max(0, (this.meter - TUNE.sleepAt) / (TUNE.drowsyAt - TUNE.sleepAt));
     const k = settings.reduced ? 0.5 : (this.t * 0.4) % 1;
-    this.sleepyZ.setPosition(x + k * 10, y - k * 24).setAlpha((0.45 + 0.55 * near) * (settings.reduced ? 1 : 1 - k * 0.6))
+    this.sleepyZ.setPosition(x + k * 10, y - k * 24).setAlpha((0.75 + 0.25 * near) * (settings.reduced ? 1 : 1 - k * 0.4))
 ;
     const fs = 30 + Math.round(near * 14);
     if (fs !== this.sleepyFs) { this.sleepyFs = fs; this.sleepyZ.setFontSize(fs); }
@@ -1547,7 +1578,7 @@ export class Room extends Phaser.Scene {
     } else if (this.phase === 'sleep') cap = 'Snore...';
     this.caption.setText(cap).setVisible(!!cap);
     // In the art layout the toast sits under the caption, so a two-line caption pushes it down.
-    if (this.art) this.toastText.setY(cap ? this.caption.y + this.caption.height / 2 + 24 : 108);
+    if (this.art) this.toastText.setY(cap ? this.caption.y + this.caption.height + 8 : this.caption.y);
   }
 
   // ---------- QA hooks ----------
