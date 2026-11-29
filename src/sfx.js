@@ -140,7 +140,7 @@ function file(name, opts = {}) {
   const g = ctx.createGain();
   src.buffer = buf;
   if (opts.rate) src.playbackRate.value = opts.rate;
-  g.gain.value = (entry(list.sfx[name]).vol ?? 1) * (opts.trim ?? 1);
+  g.gain.value = entry(list.sfx[name]).vol ?? 1;
   src.connect(g);
   g.connect(master);
   src.start();
@@ -195,9 +195,7 @@ const NOTE_HZ = [784, 659, 523, 587];
 export const sfx = {};
 for (const [name, fn] of Object.entries(SYNTH)) sfx[name] = () => { if (!file(name)) fn(); };
 // Humming Simon notes: note0..note3 files if present, else a soft pentatonic synth set.
-// M5: QA measured the hum notes 8-11 dB over the room music, so they play about 8 dB quieter (x0.4).
-export const HUM_TRIM = Math.pow(10, -8 / 20);
-sfx.note = (n) => { if (!file(`note${n}`, { trim: HUM_TRIM })) tone(NOTE_HZ[n] || 523, 0.42, { type: 'triangle', vol: 0.12 * HUM_TRIM }); };
+sfx.note = (n) => { if (!file(`note${n}`)) tone(NOTE_HZ[n] || 523, 0.42, { type: 'triangle', vol: 0.12 }); };
 
 // Irritant beds loop while the irritant runs: a looping file if Audio Dev made one, else (lamp only) a low
 // saw wave. hasLoop says whether a file exists, so the faucet can fall back to its synth drips.
