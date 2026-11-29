@@ -1,5 +1,5 @@
 {
- "_doc": "Audio Dev's M4 pack (copied from /workspace/simmer-audio/m4). Each entry is a file in assets/audio/ without its extension (the game loads .ogg where the browser plays it, .mp3 otherwise), or {file, vol}. Music names the game asks for: title, room (with the upset layer, rate follows the meter), night (one-shot lullaby sting). SFX names are the game's cue names; anything not listed falls back to the built-in synth.",
+ "_doc": "Audio Dev's M4 pack (copied from /workspace/simmer-audio/m4), with M5 replacements for hum_0..3 (level-matched, about 5-8 dB quieter) and music_room / music_title (evened-out loop loudness) from /workspace/simmer-audio/m5. Volumes unchanged. Each entry is a file in assets/audio/ without its extension (the game loads .ogg where the browser plays it, .mp3 otherwise), or {file, vol}. Music names the game asks for: title, room (with the upset layer, rate follows the meter), night (one-shot lullaby sting). SFX names are the game's cue names; anything not listed falls back to the built-in synth.",
  "music": {
   "title": {
    "file": "music_title",

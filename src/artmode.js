@@ -172,7 +172,8 @@ export function drawThistleArt(scene, p) {
   const lit = mulTint(base, scene.lightTint ?? 0xffffff);
   if (lit === 0xffffff) a.thistle.clearTint(); else a.thistle.setTint(lit);
   // After a while, a thought bubble spells out the want for anyone who missed the posture tell.
-  const showBubble = !!p.wish && scene.wishAge >= scene.tune.hintAfter;
+  // M5: hidden during a hum round, where it would sit on the note pads.
+  const showBubble = !!p.wish && scene.wishAge >= scene.tune.hintAfter && !scene.hum;
   a.bubble.setVisible(showBubble);
   a.bubbleItem.setVisible(showBubble);
   if (showBubble) a.bubbleItem.setTexture(ITEM_KEY[p.wish]);
