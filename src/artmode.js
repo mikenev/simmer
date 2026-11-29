@@ -93,6 +93,10 @@ export function buildArt(scene) {
   if (has('thistleHum')) a.humKey = 'thistleHum';
   if (has('thistleSleepy')) a.sleepyKey = 'thistleSleepy';
   a.grumpyBtns = has('btnBreathGrumpy') && has('btnWaitGrumpy');
+  // M4: the bigger sleepy Z and a halo behind lit hum notes (each optional).
+  if (has('sleepyZ')) a.sleepyZ = scene.add.sprite(tx + 16 * S, ty - 50 * S, 'sleepyZ', 0).setOrigin(16 / 32, 72 / 80).setScale(S).setDepth(11).setVisible(false);
+  if (has('humGlow') && a.notes) a.glows = a.notes.map((n) => scene.add.sprite(n.x, n.y, 'humGlow', 0).setScale(S).setDepth(7.9).setVisible(false));
+  a.dayWindows = ['windowMorning', 'windowAfternoon', 'windowDusk', 'windowNight'].every(has);
   if (has('getReady')) {
     const [gx, gy] = m.sprites.getReady.pos;
     a.getReady = scene.add.sprite(gx * S, gy * S, 'getReady', 0).setOrigin(100 / 200, 28 / 56).setScale(S).setDepth(23).setVisible(false);
@@ -102,6 +106,14 @@ export function buildArt(scene) {
   scene.artObj = a;
 }
 
+// Multiplies two 0xRRGGBB tints channel by channel (the day light on top of a mood tint).
+export function mulTint(a, b) {
+  const ch = (sh) => Math.round((((a >> sh) & 255) * ((b >> sh) & 255)) / 255);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+const DAY_WINDOW = { Morning: 'windowMorning', Midday: 'windowBright', Afternoon: 'windowAfternoon', Dusk: 'windowDusk', Night: 'windowNight' };
+
 export function drawRoomArt(scene, live) {
   const a = scene.artObj;
   const reduced = scene.reducedNow();
@@ -110,10 +122,14 @@ export function drawRoomArt(scene, live) {
   // Wall tint: the flattened BG multiplies toward a warm red as the meter rises.
   const C = Phaser.Display.Color;
   const tint = C.Interpolate.ColorWithColor(C.ValueToColor(0xffffff), C.ValueToColor(0xff8a7a), 1000, Math.round(Math.min(1, m * 0.9) * 1000));
-  const tc = C.GetColor(tint.r, tint.g, tint.b);
+  // M4: the day's light is folded into the same tint (cheaper than a full-screen multiply layer).
+  const tc = mulTint(C.GetColor(tint.r, tint.g, tint.b), scene.lightTint ?? 0xffffff);
   // Same room-mood tint on the background and the overlays sitting on it.
-  for (const o of [a.bg, a.window, a.lamp, a.faucet]) o.setTint(tc);
-  look(a.window, ir.window ? 'windowBright' : 'windowDrawn', false);
+  for (const o of [a.bg, a.lamp, a.faucet]) o.setTint(tc);
+  // M4: the open window shows the time of day (its own colours, so it only takes the mood tint).
+  const open = ir.window ? (a.dayWindows ? DAY_WINDOW[scene.dayPart()] || 'windowBright' : 'windowBright') : 'windowDrawn';
+  look(a.window, open, false);
+  a.window.setTint(open === 'windowBright' || open === 'windowDrawn' ? tc : C.GetColor(tint.r, tint.g, tint.b));
   // The lamp flicker is a flash, so reduced mode holds the dim frame instead.
   if (ir.lamp) look(a.lamp, 'lampBuzz', live && !reduced, 1);
   else look(a.lamp, 'lampFixed', false);
@@ -152,9 +168,9 @@ export function drawThistleArt(scene, p) {
   a.thistle.setScale(S * (1 + chest * 0.08), S * (1 + chest * 0.12));
   const flipAway = !!p.away && !a.awayKey;
   a.thistle.setFlipX(flipAway);
-  if (flipAway) a.thistle.setTint(0xb8b0c4);
-  else if (p.wish === 'blanket') a.thistle.setTint(0xb8ccff);
-  else a.thistle.clearTint();
+  const base = flipAway ? 0xb8b0c4 : p.wish === 'blanket' ? 0xb8ccff : 0xffffff;
+  const lit = mulTint(base, scene.lightTint ?? 0xffffff);
+  if (lit === 0xffffff) a.thistle.clearTint(); else a.thistle.setTint(lit);
   // After a while, a thought bubble spells out the want for anyone who missed the posture tell.
   const showBubble = !!p.wish && scene.wishAge >= scene.tune.hintAfter;
   a.bubble.setVisible(showBubble);
@@ -213,6 +229,11 @@ export function drawNotesArt(scene, on, lit) {
   const notes = scene.artObj && scene.artObj.notes;
   if (!notes) return false;
   notes.forEach((spr, n) => spr.setVisible(on).setFrame(2 * n + (on && lit === n ? 1 : 0)));
+  const glows = scene.artObj.glows;
+  if (glows) {
+    const pulse = scene.reducedNow() ? 0 : Math.floor(scene.t * 6) % 2;
+    glows.forEach((g, n) => { g.setVisible(on && lit === n); if (lit === n) g.setFrame(2 * n + pulse); });
+  }
   return true;
 }
 
@@ -242,3 +263,12 @@ export function menuBtnArt(scene, x, y, w, h) {
 }
 const W2 = 480;
 const H2 = 270;
+
+// M4 title screen art (optional): a full-screen titleBg (480x270) and/or a logo, drawn at 2x.
+export function titleArt(scene) {
+  const m = scene.art;
+  const has = (k) => !!(m && m.sprites && m.sprites[k] && scene.textures.exists(k));
+  const spr = (k) => (has(k) ? m.sprites[k] : null);
+  return { bg: has('titleBg') ? 'titleBg' : null, logo: has('logo') ? 'logo' : null, start: has('btnStart') ? 'btnStart' : null,
+    logoAt: spr('logo'), startAt: spr('btnStart') };
+}

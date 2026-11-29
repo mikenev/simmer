@@ -85,3 +85,9 @@ Art Dev's M2 sprites were merged into `manifest.json` (originals in `/workspace/
 ## M3 additions
 
 Art Dev's M3 sprites were merged into `manifest.json` (originals and full notes in `/workspace/simmer-art/m3/`): `humNotes` (one 8-frame sheet; note i is frame 2i idle and 2i+1 lit, placed in a row on the wainscot, and the tap zones follow them), `thistleHum` (looped while Thistle hums a phrase), `thistleSleepy` (looped near the sleep line when nothing is wanted), `getReady` (frames 1 to 3 count down the 3 s breathing lead-in), `btnBreathGrumpy` / `btnWaitGrumpy` (swapped in while the room is upset), and the nine-slice `menuPanel`, `menuPanelGrumpy`, `menuBtn` and `menuBtnGrumpy` for the cards and pause menu (the grumpy set on the blow-up card and on the pause menu when the room is upset). The per-note `humNote0`-`humNote3` keys in Art Dev's manifest are left out because the game reads the shared sheet.
+
+## M4 additions
+
+Art Dev's M4 sprites were merged into `manifest.json` by hand (the README in `/workspace/simmer-art/m4/` mentions a `manifest_m4.json` that wasn't in the folder): `titleBg`, `logo` (origin 110,26 at 240,42) and `btnStart` (2 frames, swapped every 0.7 s unless reduced motion is on) for the title screen; `windowMorning`, `windowAfternoon`, `windowDusk` and `windowNight` (shown in the open window by time of day, with `windowBright` at midday); `sleepyZ` (4 frames at 5 fps, drifting above Thistle near the sleep line, held on frame 0 with reduced motion); and `humGlow` (behind the lit hum note, note i uses frames 2i and 2i+1 pulsing at 6 Hz).
+
+Art Dev's day tints (morning `#ffe6c8`, midday white, afternoon `#fff0dc`, dusk `#ffb082`, night `#8ca0d2`) are used as the light colours, but they are multiplied into the room and Thistle sprite tints instead of using the full-screen tint PNGs. A full-screen overlay cost about 10 to 13 fps under software rendering; the tint approach holds 60. The tint PNGs are not copied in for that reason.
