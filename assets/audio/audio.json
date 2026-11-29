@@ -1,0 +1,134 @@
+{
+ "_doc": "Audio Dev's M4 pack (copied from /workspace/simmer-audio/m4). Each entry is a file in assets/audio/ without its extension (the game loads .ogg where the browser plays it, .mp3 otherwise), or {file, vol}. Music names the game asks for: title, room (with the upset layer, rate follows the meter), night (one-shot lullaby sting). SFX names are the game's cue names; anything not listed falls back to the built-in synth.",
+ "music": {
+  "title": {
+   "file": "music_title",
+   "vol": 0.5
+  },
+  "room": {
+   "file": "music_room",
+   "vol": 0.45,
+   "layer": "upset",
+   "rate": true
+  },
+  "upset": {
+   "file": "music_room_upset",
+   "vol": 0.5
+  },
+  "night": {
+   "file": "sting_lullaby",
+   "vol": 0.6,
+   "loop": false
+  }
+ },
+ "sfx": {
+  "nav": {
+   "file": "menu_move",
+   "vol": 0.4
+  },
+  "select": {
+   "file": "menu_select",
+   "vol": 0.55
+  },
+  "pick": {
+   "file": "item_pick",
+   "vol": 0.6
+  },
+  "drip": {
+   "file": "irritant_drip_start",
+   "vol": 0.6
+  },
+  "dripLoop": {
+   "file": "irritant_drip_loop",
+   "vol": 0.4
+  },
+  "buzz": {
+   "file": "irritant_fly_loop",
+   "vol": 0.3
+  },
+  "flyStart": {
+   "file": "irritant_fly_start",
+   "vol": 0.5
+  },
+  "fix": {
+   "file": "fix",
+   "vol": 0.7
+  },
+  "curtain": {
+   "file": "fix",
+   "vol": 0.7
+  },
+  "right": {
+   "file": "item_right",
+   "vol": 0.7
+  },
+  "wrong": {
+   "file": "item_wrong",
+   "vol": 0.6
+  },
+  "irritant": {
+   "file": "irritant_generic_start",
+   "vol": 0.55
+  },
+  "blowup": {
+   "file": "blowup",
+   "vol": 0.8
+  },
+  "snore": {
+   "file": "snore",
+   "vol": 0.5
+  },
+  "breathIn": {
+   "file": "breath_in",
+   "vol": 0.5
+  },
+  "breathOut": {
+   "file": "breath_out",
+   "vol": 0.5
+  },
+  "breathGood": {
+   "file": "breath_good",
+   "vol": 0.6
+  },
+  "offNote": {
+   "file": "echo_miss",
+   "vol": 0.6
+  },
+  "echoOk": {
+   "file": "echo_ok",
+   "vol": 0.7
+  },
+  "tick": {
+   "file": "get_ready_tick",
+   "vol": 0.6
+  },
+  "mutter": {
+   "file": "grumble",
+   "vol": 0.65
+  },
+  "dayEnd": {
+   "file": "day_end",
+   "vol": 0.7
+  },
+  "morning": {
+   "file": "morning",
+   "vol": 0.65
+  },
+  "note0": {
+   "file": "hum_0",
+   "vol": 0.8
+  },
+  "note1": {
+   "file": "hum_1",
+   "vol": 0.8
+  },
+  "note2": {
+   "file": "hum_2",
+   "vol": 0.8
+  },
+  "note3": {
+   "file": "hum_3",
+   "vol": 0.8
+  }
+ }
+}

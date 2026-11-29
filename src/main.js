@@ -6,14 +6,16 @@ class Boot extends Phaser.Scene {
   preload() { this.load.json('manifest', 'assets/manifest.json'); }
   create() { this.scene.start('room'); }
 }
-import { unlockAudio } from './sfx.js';
+import { unlockAudio, loadAudioList } from './sfx.js';
+
+loadAudioList();
 
 // Browsers only start audio after a user gesture.
 window.addEventListener('pointerdown', unlockAudio);
 window.addEventListener('pointerup', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
 
-window.__simmerGame = new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: 960,
@@ -22,3 +24,6 @@ window.__simmerGame = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [Boot, Room],
 });
+
+// Test hook, only with ?qa in the URL.
+if (new URLSearchParams(location.search).has('qa')) window.__simmerGame = game;
